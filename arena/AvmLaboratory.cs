@@ -8,7 +8,9 @@ namespace ProjectActuate;
 public sealed class AvmLaboratory
 {
     private readonly AvmRobotBus _bus;
+    private byte[]? _loadedImage;
     private double _credit;
+    private bool _retainDebugDrive;
     private int _cyclesPerSecond = 1200;
 
     public AvmLaboratory(IRobot robot, Func<bool>? canActuate = null)
@@ -34,18 +36,35 @@ public sealed class AvmLaboratory
         {
             return false;
         }
-        _bus.ReleaseDrive("Program loaded. AVM drive released.");
-        _bus.ResetSamples();
-        _credit = 0;
+        _loadedImage = (byte[])bytes.Clone();
+        FinishLoad("Program loaded. AVM drive released.");
         return true;
     }
 
-    public bool Run() => Cpu.Run();
+    public bool Reload()
+    {
+        if (_loadedImage is null || !Cpu.LoadProgram(_loadedImage))
+        {
+            return false;
+        }
+        FinishLoad("Program reloaded. AVM drive released.");
+        return true;
+    }
+
+    public bool Run()
+    {
+        if (!Cpu.Run())
+        {
+            return false;
+        }
+        _retainDebugDrive = false;
+        return true;
+    }
 
     public void Pause()
     {
         Cpu.Pause();
-        _bus.ReleaseDrive("Paused. AVM drive released.");
+        ReleaseDrive("CPU suspended. AVM drive released.");
         _credit = 0;
     }
 
@@ -54,20 +73,46 @@ public sealed class AvmLaboratory
         bool retired = Cpu.Step();
         if (Cpu.Status != AvmStatus.Running)
         {
-            _bus.ReleaseDrive("Step ended. AVM drive released.");
+            ReleaseDrive("Step ended. AVM drive released.");
         }
         return retired;
     }
 
+    internal bool DebugStepInstruction()
+    {
+        if (Cpu.Status is not (AvmStatus.Paused or AvmStatus.Running))
+        {
+            return false;
+        }
+
+        bool wasRunning = Cpu.Status == AvmStatus.Running;
+        Cpu.Pause();
+        bool retired = Cpu.Step();
+        if (wasRunning && Cpu.Status == AvmStatus.Paused)
+        {
+            Cpu.Run();
+        }
+        // While automatic execution is suspended, preserve effects of the debugger instruction.
+        _retainDebugDrive = Cpu.Status != AvmStatus.Running;
+        return retired;
+    }
+
+    internal void PrepareEmergencyStop()
+    {
+        Cpu.Pause();
+        ReleaseDrive("Emergency stop. AVM drive released.", transferred: true);
+        _credit = 0;
+    }
+
     public void Reset()
     {
-        _bus.ReleaseDrive("Processor reset. AVM drive released.");
+        ReleaseDrive("Processor reset. AVM drive released.");
         ResetProcessor();
     }
 
     internal void ArenaReset()
     {
-        _bus.ReleaseDrive("Arena reset. AVM drive released.", transferred: true);
+        ReleaseDrive("Arena reset. AVM drive released.", transferred: true);
         ResetProcessor();
     }
 
@@ -78,7 +123,7 @@ public sealed class AvmLaboratory
             return;
         }
         Cpu.Pause();
-        _bus.ReleaseDrive(reason, transferred: true);
+        ReleaseDrive(reason, transferred: true);
         _credit = 0;
     }
 
@@ -86,9 +131,9 @@ public sealed class AvmLaboratory
     {
         if (Cpu.Status != AvmStatus.Running)
         {
-            if (_bus.OwnsDrive)
+            if (!_retainDebugDrive && _bus.OwnsDrive)
             {
-                _bus.ReleaseDrive("Processor is inactive. AVM drive released.");
+                ReleaseDrive("Processor is inactive. AVM drive released.");
                 _credit = 0;
             }
             return;
@@ -99,9 +144,22 @@ public sealed class AvmLaboratory
         _credit -= (double)(Cpu.Cycles - before);
         if (Cpu.Status != AvmStatus.Running)
         {
-            _bus.ReleaseDrive($"Processor {Cpu.Status.ToString().ToLowerInvariant()}. AVM drive released.");
+            ReleaseDrive($"Processor {Cpu.Status.ToString().ToLowerInvariant()}. AVM drive released.");
             _credit = 0;
         }
+    }
+
+    private void FinishLoad(string reason)
+    {
+        ReleaseDrive(reason);
+        _bus.ResetSamples();
+        _credit = 0;
+    }
+
+    private void ReleaseDrive(string reason, bool transferred = false)
+    {
+        _retainDebugDrive = false;
+        _bus.ReleaseDrive(reason, transferred);
     }
 
     private void ResetProcessor()

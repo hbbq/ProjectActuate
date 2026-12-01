@@ -203,3 +203,89 @@ CMP R4,R6
 JZ poll
 stop: HALT
 ```
+
+## Stack frame
+
+Freeze and step through the program. R6 receives the original SP. R5 holds the address of a local word and R3 receives 1234h from it. SETSP restores the empty-stack sentinel before HALT. The local word remains in RAM until overwritten.
+
+```text
+1A 06 10 05 06 11 01 02 00 22 05 01 1B 05 11
+ 02 34 12 15 05 02 13 03 05 1B 06 01
+```
+
+```text
+GETSP R6
+MOV R5,R6
+MOVI R1,2
+SUB R5,R1
+SETSP R5
+MOVI R2,1234h
+STW R5,R2
+LDW R3,R5
+SETSP R6
+HALT
+```
+
+## Indirect subroutine
+
+Step CALLR at 0004 and inspect the saved return word 0006h at SP. PC becomes 0007h. RET restores SP and returns to HALT with R0 equal to 1.
+
+```text
+11 03 07 00 54 03 01 27 00 53
+```
+
+```text
+MOVI R3,0007h
+CALLR R3
+HALT
+INC R0
+RET
+```
+
+## Debug motor hold
+
+Reset the arena, freeze, load the demo and select **Step instruction** six times. Both motors receive 450 per mille and AVM keeps drive ownership. The chassis and robot time stay still as you step. Clear **Run CPU on tick** and select **Tick** several times to observe movement and sensor updates with the PC and counters fixed. **Emergency stop** zeros both outputs while preserving the freeze.
+
+```text
+11 00 01 00 11 01 00 00 11 02 C2 01 71 00 01 02
+ 11 00 02 00 71 00 01 02 40 18 00
+```
+
+```text
+MOVI R0,1
+MOVI R1,0
+MOVI R2,450
+OUT R0,R1,R2
+MOVI R0,2
+OUT R0,R1,R2
+hold: JMP hold
+```
+
+## Debug firmware hold
+
+From a reset arena, freeze, load the demo and step three instructions to submit a one-second DriveFor. Inspect the active operation and recorded SYS call. While frozen, the operation retains its ID and elapsed time. Tick once with **Run CPU on tick** cleared and watch elapsed robot time advance by one physics timestep. **Resume** lets the same operation run to completion. Repeat and use **Suspend CPU** while it is active to see explicit cancellation.
+
+```text
+11 00 E8 03 11 01 C2 01 72 10 00 40 0B 00
+```
+
+```text
+MOVI R0,1000
+MOVI R1,450
+SYS 0010h
+hold: JMP hold
+```
+
+## Reset and reload
+
+Load and run this program, or freeze and step through the store. It replaces the first opcode with HALT. **Reset CPU** returns to 0000 and the live decode shows HALT. **Reload program** returns to the same entry and restores MOVI and the initial RAM image.
+
+```text
+11 00 01 00 18 00 00 00 01
+```
+
+```text
+MOVI R0,1
+STBA R0,0000h
+HALT
+```

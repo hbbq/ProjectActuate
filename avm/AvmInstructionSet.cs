@@ -18,7 +18,7 @@ internal enum AvmOpcode : byte
 {
     Nop = 0x00, Halt = 0x01,
     Mov = 0x10, Movi = 0x11, Ldb = 0x12, Ldw = 0x13, Stb = 0x14, Stw = 0x15,
-    Ldba = 0x16, Ldwa = 0x17, Stba = 0x18, Stwa = 0x19,
+    Ldba = 0x16, Ldwa = 0x17, Stba = 0x18, Stwa = 0x19, Getsp = 0x1a, Setsp = 0x1b,
     Add = 0x20, Adc = 0x21, Sub = 0x22, Sbc = 0x23, Mul = 0x24, Div = 0x25, Mod = 0x26,
     Inc = 0x27, Dec = 0x28, Neg = 0x29, Sdiv = 0x2a, Smod = 0x2b,
     And = 0x30, Or = 0x31, Xor = 0x32, Shl = 0x33, Shr = 0x34, Sar = 0x35, Not = 0x36,
@@ -26,15 +26,15 @@ internal enum AvmOpcode : byte
     Jmp = 0x40, Jz = 0x41, Jnz = 0x42, Jc = 0x43, Jnc = 0x44, Jn = 0x45, Jnn = 0x46,
     Jv = 0x47, Jnv = 0x48, Jbe = 0x49, Ja = 0x4a, Jl = 0x4b, Jle = 0x4c, Jg = 0x4d,
     Jge = 0x4e, Jmpr = 0x4f,
-    Push = 0x50, Pop = 0x51, Call = 0x52, Ret = 0x53,
+    Push = 0x50, Pop = 0x51, Call = 0x52, Ret = 0x53, Callr = 0x54,
     In = 0x70, Out = 0x71, Sys = 0x72,
 }
 
-/// <summary>AVM-16 v1.0 encodings shared by decoding, timing, and developer tools.</summary>
+/// <summary>AVM-16 v1.1 encodings shared by decoding, timing, and developer tools.</summary>
 public static class AvmInstructionSet
 {
     public const int MajorVersion = 1;
-    public const int MinorVersion = 0;
+    public const int MinorVersion = 1;
     private static readonly AvmInstructionDefinition?[] ByOpcode = new AvmInstructionDefinition?[256];
 
     public static IReadOnlyList<AvmInstructionDefinition> Definitions { get; }
@@ -62,6 +62,8 @@ public static class AvmInstructionSet
             Define(AvmOpcode.Ldwa, regWord, 2),
             Define(AvmOpcode.Stba, regWord, 2),
             Define(AvmOpcode.Stwa, regWord, 2),
+            Define(AvmOpcode.Getsp, reg),
+            Define(AvmOpcode.Setsp, reg),
             Define(AvmOpcode.Add, pair),
             Define(AvmOpcode.Adc, pair),
             Define(AvmOpcode.Sub, pair),
@@ -103,6 +105,7 @@ public static class AvmInstructionSet
             Define(AvmOpcode.Pop, reg, 2),
             Define(AvmOpcode.Call, word, 2),
             Define(AvmOpcode.Ret, none, 2),
+            Define(AvmOpcode.Callr, reg, 2),
             Define(AvmOpcode.In, triple, 2),
             Define(AvmOpcode.Out, triple, 2),
             Define(AvmOpcode.Sys, word, 2),

@@ -135,7 +135,7 @@ public sealed class AvmCpu
 
     public bool TrySetSP(ushort value)
     {
-        if (Status != AvmStatus.Paused || value > _stackTop || (value & 1) != 0)
+        if (Status != AvmStatus.Paused || !IsStackPointer(value))
         {
             return false;
         }
@@ -293,6 +293,18 @@ public sealed class AvmCpu
                 }
                 break;
 
+            case AvmOpcode.Getsp:
+                _registers[first] = SP;
+                break;
+            case AvmOpcode.Setsp:
+                if (!IsStackPointer(left))
+                {
+                    return Fail(AvmFaultCode.InvalidStackPointer,
+                        $"Stack pointer 0x{left:X4} must be even and at most 0x{_stackTop:X4}.");
+                }
+                SP = left;
+                break;
+
             case AvmOpcode.Add:
                 _registers[first] = Add(left, right, 0);
                 break;
@@ -379,8 +391,9 @@ public sealed class AvmCpu
                 SP += 2;
                 break;
             case AvmOpcode.Call:
+            case AvmOpcode.Callr:
                 ushort returnAddress = next;
-                if (!Jump(word, ref next) || !Push(returnAddress))
+                if (!Jump(opcode == AvmOpcode.Callr ? left : word, ref next) || !Push(returnAddress))
                 {
                     return false;
                 }
@@ -467,6 +480,8 @@ public sealed class AvmCpu
         next = target;
         return true;
     }
+
+    private bool IsStackPointer(ushort value) => value <= _stackTop && (value & 1) == 0;
 
     private bool Push(ushort value)
     {

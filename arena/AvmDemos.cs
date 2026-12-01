@@ -36,6 +36,21 @@ public static class AvmDemos
         new AvmDemo("Firmware timed drive",
             "11 00 E8 03 11 01 C2 01 72 10 00 38 07 07 42 24 00 72 18 00 38 07 07 42 24 00 11 06 01 00 37 04 06 41 11 00 01",
             "Submit DriveFor at 45% for one second, then poll its operation ID and halt."),
+        new AvmDemo("Stack frame",
+            "1A 06 10 05 06 11 01 02 00 22 05 01 1B 05 11 02 34 12 15 05 02 13 03 05 1B 06 01",
+            "Save SP, reserve one word on the stack, round-trip 1234h through it, and restore SP."),
+        new AvmDemo("Indirect subroutine",
+            "11 03 07 00 54 03 01 27 00 53",
+            "Call the address in R3, increment R0, and return to HALT."),
+        new AvmDemo("Debug motor hold",
+            "11 00 01 00 11 01 00 00 11 02 C2 01 71 00 01 02 11 00 02 00 71 00 01 02 40 18 00",
+            "Step through both OUTs while frozen, tick the arena to see the drive move, and use Emergency stop."),
+        new AvmDemo("Debug firmware hold",
+            "11 00 E8 03 11 01 C2 01 72 10 00 40 0B 00",
+            "Step SYS to start a one-second DriveFor. Observe its operation ID and elapsed time as you tick or resume."),
+        new AvmDemo("Reset and reload",
+            "11 00 01 00 18 00 00 00 01",
+            "Run to patch address 0000 to HALT. CPU reset keeps that change. Reload restores MOVI."),
     });
 
     public static bool TryParseHex(string text, out byte[] bytes)

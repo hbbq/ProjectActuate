@@ -590,6 +590,137 @@
       "programHex": "29 00 01",
       "initialRegisters": {"0":32768},
       "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":12,"registers":{"0":32768}}
+    },
+    {
+      "name": "GETSP reads the full-memory reset sentinel and preserves flags",
+      "programHex": "38 00 00 1A 07 01",
+      "memorySize": 65536,
+      "expected": {"status":"Halted","pc":6,"instructions":3,"cycles":3,"flags":1,"registers":{"0":0,"7":65534},"decoded":{"3":"GETSP R7"}}
+    },
+    {
+      "name": "SETSP and GETSP at the lowest aligned address",
+      "programHex": "1B 06 1A 00 01",
+      "initialSp": 118,
+      "initialRegisters": {"0":65535,"6":0},
+      "expected": {"status":"Halted","pc":5,"sp":0,"instructions":3,"cycles":3,"flags":0,"registers":{"0":0,"6":0},"decoded":{"0":"SETSP R6","2":"GETSP R0"}}
+    },
+    {
+      "name": "stack local allocation, access, and restoration preserve flags across SP updates",
+      "programHex": "1A 06 10 05 06 11 01 02 00 22 05 01 1B 05 11 02 34 12 15 05 02 13 03 05 1B 06 01",
+      "expected": {"status":"Halted","pc":27,"instructions":10,"cycles":12,"flags":2,"registers":{"1":2,"2":4660,"3":4660,"5":252,"6":254},"memory":{"252":52,"253":18}}
+    },
+    {
+      "name": "SETSP maps zero to a full stack",
+      "programHex": "1B 03 50 04",
+      "initialRegisters": {"3":0,"4":4660},
+      "expected": {"status":"Faulted","fault":"StackOverflow","pc":2,"sp":0,"instructions":1,"cycles":1,"flags":0,"registers":{"3":0,"4":4660},"memory":{"0":27,"1":3}}
+    },
+    {
+      "name": "SETSP to the sentinel makes the stack empty without clearing RAM",
+      "programHex": "1B 02 53",
+      "initialSp": 252,
+      "initialRegisters": {"2":254},
+      "initialMemory": {"252":18,"253":52},
+      "expected": {"status":"Faulted","fault":"StackUnderflow","pc":2,"instructions":1,"cycles":1,"flags":0,"registers":{"2":254},"memory":{"252":18,"253":52}}
+    },
+    {
+      "name": "SETSP rejects odd addresses atomically",
+      "programHex": "37 00 00 1B 03",
+      "initialSp": 136,
+      "initialRegisters": {"0":1,"3":127,"7":44},
+      "initialMemory": {"136":90,"137":165},
+      "expected": {"status":"Faulted","fault":"InvalidStackPointer","pc":3,"sp":136,"instructions":1,"cycles":1,"flags":3,"registers":{"0":1,"1":0,"2":0,"3":127,"4":0,"5":0,"6":0,"7":44},"memory":{"136":90,"137":165}}
+    },
+    {
+      "name": "SETSP rejects an aligned address above the reduced-memory sentinel",
+      "programHex": "1B 03",
+      "initialRegisters": {"3":256},
+      "expected": {"status":"Faulted","fault":"InvalidStackPointer","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"3":256}}
+    },
+    {
+      "name": "SETSP rejects the last full-memory byte as an odd SP",
+      "programHex": "1B 00",
+      "memorySize": 65536,
+      "initialRegisters": {"0":65535},
+      "expected": {"status":"Faulted","fault":"InvalidStackPointer","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":65535}}
+    },
+    {
+      "name": "CALLR reaches an odd subroutine address and RET restores its sequential PC",
+      "programHex": "11 03 07 00 54 03 01 27 00 53",
+      "initialRegisters": {"0":41},
+      "expected": {"status":"Halted","pc":7,"instructions":5,"cycles":7,"flags":0,"registers":{"0":42,"3":7},"memory":{"252":6,"253":0},"decoded":{"4":"CALLR R3"}}
+    },
+    {
+      "name": "CALLR preserves flags and pushes the next address as a little-endian word",
+      "programHex": "37 01 01 54 07",
+      "entry": 448,
+      "memorySize": 512,
+      "steps": 2,
+      "initialRegisters": {"1":4,"7":511},
+      "expected": {"status":"Paused","pc":511,"sp":508,"instructions":2,"cycles":3,"flags":3,"registers":{"1":4,"7":511},"memory":{"508":197,"509":1}}
+    },
+    {
+      "name": "CALLR rejects an uninstalled destination before changing the stack",
+      "programHex": "38 01 01 54 04",
+      "initialRegisters": {"4":256},
+      "initialMemory": {"252":170,"253":187},
+      "expected": {"status":"Faulted","fault":"JumpOutOfRange","pc":3,"instructions":1,"cycles":1,"flags":1,"registers":{"0":0,"1":0,"2":0,"3":0,"4":256,"5":0,"6":0,"7":0},"memory":{"252":170,"253":187}}
+    },
+    {
+      "name": "CALLR traps before changing any state when the stack has no space",
+      "programHex": "54 04 01",
+      "initialSp": 0,
+      "initialRegisters": {"4":2},
+      "expected": {"status":"Faulted","fault":"StackOverflow","pc":0,"sp":0,"instructions":0,"cycles":0,"flags":0,"registers":{"4":2},"memory":{"0":84,"1":4}}
+    },
+    {
+      "name": "CALLR checks an invalid target before checking a full stack",
+      "programHex": "54 04",
+      "initialSp": 0,
+      "initialRegisters": {"4":256},
+      "expected": {"status":"Faulted","fault":"JumpOutOfRange","pc":0,"sp":0,"instructions":0,"cycles":0,"flags":0,"registers":{"4":256},"memory":{"0":84,"1":4}}
+    },
+    {
+      "name": "CALLR at the end of full RAM pushes a wrapped return PC",
+      "programHex": "54 02",
+      "entry": 65534,
+      "memorySize": 65536,
+      "initialRegisters": {"2":3},
+      "initialMemory": {"0":1,"3":83,"65532":255,"65533":255},
+      "expected": {"status":"Halted","pc":1,"instructions":3,"cycles":5,"flags":0,"registers":{"2":3},"memory":{"65532":0,"65533":0,"65534":84,"65535":2}}
+    },
+    {
+      "name": "GETSP rejects an invalid register",
+      "programHex": "1A FF",
+      "expected": {"status":"Faulted","fault":"InvalidRegister","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{}}
+    },
+    {
+      "name": "SETSP rejects an invalid register",
+      "programHex": "1B 08",
+      "expected": {"status":"Faulted","fault":"InvalidRegister","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{}}
+    },
+    {
+      "name": "CALLR rejects an invalid register",
+      "programHex": "54 08",
+      "expected": {"status":"Faulted","fault":"InvalidRegister","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{}}
+    },
+    {
+      "name": "GETSP fetch rejects a truncated register operand",
+      "programHex": "1A",
+      "entry": 255,
+      "expected": {"status":"Faulted","fault":"TruncatedInstruction","pc":255,"instructions":0,"cycles":0,"flags":0,"registers":{}}
+    },
+    {
+      "name": "SETSP fetch rejects a truncated register operand",
+      "programHex": "1B",
+      "entry": 255,
+      "expected": {"status":"Faulted","fault":"TruncatedInstruction","pc":255,"instructions":0,"cycles":0,"flags":0,"registers":{}}
+    },
+    {
+      "name": "CALLR fetch rejects a truncated register operand",
+      "programHex": "54",
+      "entry": 255,
+      "expected": {"status":"Faulted","fault":"TruncatedInstruction","pc":255,"instructions":0,"cycles":0,"flags":0,"registers":{}}
     }
   ]
 }

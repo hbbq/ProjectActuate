@@ -26,7 +26,9 @@ Firmware receives a command-only drive interface and a read-only sensor interfac
 
 ## AVM-16
 
-The standalone AVM library owns RAM, registers, decode and instruction semantics. Its host bus carries 16-bit component, property and system-call numbers. The reference `AvmRobotBus` maps those calls to the robot contract. It handles sensor units, status codes, motion IDs and local control ownership. The arena schedules CPU slices using physics time. The CPU laboratory can edit paused virtual state and decodes the bytes currently in memory. [ISA](AVM-16-ISA.md) · [Robot ABI](AVM-16-ROBOT-ABI.md)
+The standalone AVM library owns RAM, registers, decode and instruction semantics. Its host bus carries 16-bit component, property and system-call numbers. The reference `AvmRobotBus` maps those calls to the robot contract. It handles sensor units, status codes, motion IDs and local control ownership. The arena schedules CPU slices using physics time. The CPU laboratory can edit paused or debug-frozen virtual state and decodes the bytes currently in memory. The laboratory retains a separate load image for explicit reload. [ISA](AVM-16-ISA.md) · [Robot ABI](AVM-16-ROBOT-ABI.md)
+
+Debug freeze gates both the arena callback and its Jolt physics space. It keeps the rendering and laboratory UI active. A single simulation step follows the normal physics schedule and pauses again after the engine publishes the updated bodies. The CPU slice is optional for that step. A separate instruction step preserves its robot-facing effects at the current robot time. CPU suspension and emergency stop remain explicit drive safety actions. [Debugger controls](AVM-16-ROBOT-ABI.md#control-and-scheduling-in-projectactuate)
 
 ## Long-term compatibility
 

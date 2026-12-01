@@ -30,7 +30,7 @@ Open **Firmware** to select a single operation, set its arguments, and check its
 
 Open **Contract** to inspect what a controller can discover and read. The Firmware controls submit through this interface. The event view shows accepted and rejected commands, terminal operations, availability changes, and resets. [Robot contract 1.0](docs/ROBOT-CONTRACT.md)
 
-Open **CPU** to load a bytecode demonstration or paste raw hex, then step or run the program. Inspect the registers, live memory and peripheral calls in the CPU views. A paused CPU leaves the simulation running. [Bytecode demonstrations](docs/AVM-16-DEMOS.md)
+Open **CPU** to load a bytecode demonstration or paste raw hex. Use **Freeze** to preserve the arena and CPU state, **Step instruction** to execute one instruction, and **Tick** to advance one physics timestep. **Suspend CPU** releases AVM drive while allowing the arena to run. **Emergency stop** zeros motor commands in either simulation state. **Reset CPU** keeps live memory and **Reload program** restores the original bytes. [Bytecode demonstrations](docs/AVM-16-DEMOS.md)
 
 ## Build, test, and edit
 
@@ -47,7 +47,7 @@ Open **CPU** to load a bytecode demonstration or paste raw hex, then step or run
 - Project intent and open design questions. [Vision](docs/VISION.md)
 - Layer responsibilities and sensor isolation. [Architecture](docs/ARCHITECTURE.md)
 - Completed phases and directions for later experiments. [Roadmap](docs/ROADMAP.md)
-- Processor encodings, host services, and verification. [AVM-16 ISA](docs/AVM-16-ISA.md) · [Robot ABI](docs/AVM-16-ROBOT-ABI.md) · [Phase 0.5 report](docs/PHASE-0.5-REPORT.md)
+- Processor encodings, host services, and verification. [AVM-16 ISA](docs/AVM-16-ISA.md) · [Robot ABI](docs/AVM-16-ROBOT-ABI.md) · [Phase 0.5.1 report](docs/PHASE-0.5.1-REPORT.md)
 - Protocol-independent robot semantics. [Robot contract 1.0](docs/ROBOT-CONTRACT.md)
 - Virtual adapter, portability checks, and experiments. [Phase 0.4 report](docs/PHASE-0.4-REPORT.md)
 - Firmware operations, ownership, experiments, and verification results. [Phase 0.3 report](docs/PHASE-0.3-REPORT.md)

@@ -1,6 +1,6 @@
 # AVM-16 external interface and robot ABI 1.0
 
-The portable core sees an instruction-level host interface. IN reads a logical component and property, OUT writes one value, and SYS invokes a numbered service with eight 16-bit register words. Host work is non-blocking. The CPU does not interpret any robot IDs or units. A different host may assign its own peripherals and services. The reference adapter maps logical addresses to Robot Contract 1.0 component IDs and commands. [ISA 1.0](AVM-16-ISA.md) · [Robot Contract 1.0](ROBOT-CONTRACT.md)
+The portable core sees an instruction-level host interface. IN reads a logical component and property, OUT writes one value, and SYS invokes a numbered service with eight 16-bit register words. Host work is non-blocking. The CPU does not interpret any robot IDs or units. A different host may assign its own peripherals and services. The reference adapter maps logical addresses to Robot Contract 1.0 component IDs and commands. [ISA 1.1](AVM-16-ISA.md) · [Robot Contract 1.0](ROBOT-CONTRACT.md)
 
 ## Status and representation
 
@@ -53,8 +53,25 @@ Read encoder property 0 first to latch a usable sample. Subsequent word reads fo
 
 Timeout or progress-window word zero requests the robot default. Positive timed powers drive forward or turn left. Signed targets set the direction for measured motion. TurnAngle uses the configured default yaw gyro. A positive operation ID occupies four words and is interpreted within the current robot instance. Poll states are 1 Running, 2 Completed, 3 Cancelled, 4 Blocked, 5 TimedOut, 6 Failed. A submit can finish immediately. A program checks R7 and polls its ID across bounded slices. It can poll retained results even after ownership has ended. The host never waits for a physical completion inside SYS.
 
-## Control and reset
+## Control and scheduling in ProjectActuate
 
-AVM requests use the Robot Contract and its validation. Keyboard input can prevent actuator acquisition or take the drive back. Another controller can take ownership through the existing contract rules. AVM Pause, single-step completion, Halt, Fault, Reset and Load release AVM-owned drive output and cancel its own active firmware operation. They preserve independently owned operations. Local takeover pauses AVM when it owns the drive and leaves the new controller in charge.
+Robot ABI 1.0 keeps the same port numbers, service numbers, units and status codes under ISA 1.1. The commands below are simulator controls. They have no AVM opcode or Robot Contract representation.
 
-The processor clock stops when paused, and the arena and sensors keep running. Single-step allows inspection of the immediate instruction effect, and any drive it acquires is released when Step returns. CPU Reset preserves current RAM and does not reset chassis, sensors or robot clock. Arena reset also resets CPU execution state, restores its load entry and keeps its current RAM. Robot time and operation history retain their Robot Contract semantics. The lab can inspect recent calls. Physical counterparts will need independent local limits and watchdog behavior.
+The arena uses a 60 Hz physics timestep. A tick applies pending sensor configuration, advances robot time and samples the state from the previously completed physics step, arbitrates drive and updates firmware, publishes contract operation changes, runs the optional CPU budget, and evaluates drive forces. A requested arena reset takes priority over these updates. Jolt integrates those forces after the arena callback. A motion command issued by the CPU can change drive commands in that tick. A pending firmware operation progresses on subsequent simulation updates.
+
+The CPU clock setting is 60–60,000 cycles per simulation second, with a default of 1,200. The scheduler retains fractional and unspent credit, limits stored credit to 4,096 cycles, and runs bounded slices only for a running CPU. An instruction step consumes its normal architectural cycles and increments the counters. It leaves the automatic scheduler credit untouched.
+
+| Control | Effect |
+| --- | --- |
+| **Freeze** | Finish publishing the latest completed physics timestep and stop advancing the arena. Preserve body pose and velocity, motor output and ownership, firmware operations, sensors, robot time, CPU state and cycle credit. Rendering and laboratory controls continue. |
+| **Step instruction** | While frozen, execute one instruction on a running or paused CPU. Apply its register, RAM and robot-interface effects immediately. A submitted firmware operation can remain pending at the current robot time. HALT and faults still set CPU status, and drive state stays as left by manual steps. |
+| **Tick** | Run one normal arena and Jolt timestep, then remain frozen. **Run CPU on tick** includes the usual CPU slice if the CPU is running. Clearing it preserves CPU state and scheduler credit for that timestep. |
+| **Resume** | Continue normal simulation with the same CPU state, commands, ownership, operations and clock. A CPU left paused by the operator stays paused until **Run CPU**. Output left by manual steps stays in effect until changed by the program, an operation ending, or a control action. |
+| **Suspend CPU** | Stop automatic execution, discard its scheduling credit, release AVM drive output and cancel its own active firmware operation. The arena keeps running if it was running. HALT or a fault during automatic execution also releases AVM drive. |
+| **Emergency stop** | Suspend automatic CPU execution, issue the robot's Stop command, cancel active motion regardless of owner and command zero power. Preserve the frozen or running arena state. Keyboard drive requires a fresh press after release. Existing body velocity follows normal physics and braking when time advances. |
+
+Keyboard input can prevent actuator acquisition or take the drive back when simulation updates. Another controller can acquire the drive through the existing contract rules. Local takeover suspends AVM when it owns the drive and leaves the new controller in charge. Contract commands and deliberate lab edits may still change state during a freeze. Sensor changes queued from the lab apply at the next simulation update or arena reset.
+
+**Reset CPU** returns to the loaded entry point with reset registers, flags, stack pointer, fault state and counters. It preserves current RAM, including modified instructions. **Reload program** replaces RAM with the initial load image and zeros the rest, then resets the CPU. Both release AVM-owned drive, reset scheduling credit and clear the ABI encoder latches. They preserve independently owned operations and robot time. **Reset arena** restores the physical world and starts a fresh robot clock epoch as defined by Robot Contract 1.0. It also resets CPU execution state, keeps current RAM and retains the reload image. It can run while the simulation is frozen without advancing time.
+
+Physical robots require independent local limits, watchdogs and emergency stops. Freezing the simulation and retaining output during manual steps are desktop laboratory behaviors. [Phase 0.5.1 evaluation](PHASE-0.5.1-REPORT.md)

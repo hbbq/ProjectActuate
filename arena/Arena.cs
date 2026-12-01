@@ -38,6 +38,10 @@ public partial class Arena : Node3D
     private bool _resetRequested;
     private DriveParameters? _pendingResetParameters;
     private int _telemetryTicks;
+    private Rid _physicsSpace;
+    private bool _worldPhysicsSuspended;
+    private bool? _queuedStepWithCpu;
+    private bool _stepSyncPending;
     private SensorBank _sensors = null!;
     private RangeRayOverlay _rangeOverlay = null!;
     private readonly Dictionary<string, SensorConfiguration> _pendingSensorChanges = new(System.StringComparer.Ordinal);
@@ -53,6 +57,11 @@ public partial class Arena : Node3D
     public DriveParameters Parameters { get; private set; } = DriveParameters.Default;
     public float TravelledDistance { get; private set; }
     public float Displacement { get; private set; }
+    public bool IsDebugPaused { get; private set; }
+    public bool IsSimulationStepPending => _queuedStepWithCpu.HasValue || _stepSyncPending;
+    public string DriveOwner => Avm.OwnsDrive ? "AVM" : _firmware.IsActive ? "Firmware"
+        : _contractDriveActive ? "Robot contract"
+        : KeyboardControlEnabled ? "Keyboard" : "External";
 
     public bool KeyboardControlEnabled
     {
@@ -76,6 +85,7 @@ public partial class Arena : Node3D
 
     public override void _Ready()
     {
+        _physicsSpace = GetWorld3D().Space;
         _robot = GetNode<RigidBody3D>("Robot");
         _crate = GetNode<RigidBody3D>("Crate");
         _leftWheel = _robot.GetNode<Node3D>("LeftWheel");
@@ -104,11 +114,59 @@ public partial class Arena : Node3D
         _panel.InitializeSensors(SensorConfigurations);
         _panel.InitializeFirmware(GetFirmwareAvailability, Sensors);
         _panel.InitializeContract(Robot);
-        _panel.InitializeCpu(Avm);
+        _panel.InitializeCpu(this);
         _panel.FirmwareStartRequested += StartFirmwareFromPanel;
         _panel.FirmwareCancelRequested += CancelFirmware;
         _panel.FirmwareStopRequested += StopFirmware;
         ApplyChassisParameters();
+        RefreshTelemetry();
+    }
+
+    public override void _ExitTree()
+    {
+        SetWorldPhysicsSuspended(false);
+    }
+
+    public void DebugPause()
+    {
+        IsDebugPaused = true;
+    }
+
+    public bool DebugStepInstruction()
+    {
+        if (!IsDebugPaused || IsSimulationStepPending)
+        {
+            return false;
+        }
+
+        bool retired = Avm.DebugStepInstruction();
+        RefreshTelemetry();
+        return retired;
+    }
+
+    public bool DebugStepSimulation(bool executeCpu)
+    {
+        if (!IsDebugPaused || IsSimulationStepPending)
+        {
+            return false;
+        }
+
+        _queuedStepWithCpu = executeCpu;
+        return true;
+    }
+
+    public void ResumeSimulation()
+    {
+        if (!IsSimulationStepPending)
+        {
+            IsDebugPaused = false;
+        }
+    }
+
+    public void EmergencyStop()
+    {
+        Avm.PrepareEmergencyStop();
+        StopFirmware();
         RefreshTelemetry();
     }
 
@@ -231,6 +289,51 @@ public partial class Arena : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
+        if (IsDebugPaused)
+        {
+            // Godot publishes the last Jolt step before these callbacks and integrates
+            // the next step after them. Leave the space active only across that interval.
+            bool enteringPause = !_worldPhysicsSuspended;
+            _stepSyncPending = false;
+            if (_resetRequested)
+            {
+                SetWorldPhysicsSuspended(true);
+                ApplyPendingSensorConfiguration();
+                ResetExperiment();
+            }
+            else if (_queuedStepWithCpu is bool executeCpu)
+            {
+                _queuedStepWithCpu = null;
+                _stepSyncPending = true;
+                SetWorldPhysicsSuspended(false);
+                AdvanceSimulation(delta, executeCpu);
+            }
+            else
+            {
+                SetWorldPhysicsSuspended(true);
+                if (enteringPause)
+                {
+                    RefreshTelemetry();
+                }
+            }
+            return;
+        }
+
+        SetWorldPhysicsSuspended(false);
+        AdvanceSimulation(delta, executeCpu: true);
+    }
+
+    private void SetWorldPhysicsSuspended(bool suspended)
+    {
+        if (_worldPhysicsSuspended != suspended)
+        {
+            PhysicsServer3D.SpaceSetActive(_physicsSpace, !suspended);
+            _worldPhysicsSuspended = suspended;
+        }
+    }
+
+    private void AdvanceSimulation(double delta, bool executeCpu)
+    {
         ApplyPendingSensorConfiguration();
         if (_resetRequested)
         {
@@ -244,7 +347,10 @@ public partial class Arena : Node3D
         UpdateFirmwareGroundTruth();
         UpdateDriveControl();
         _robotApi.ObserveMotion();
-        Avm.Tick(delta);
+        if (executeCpu)
+        {
+            Avm.Tick(delta);
+        }
 
         Vector3 position = _robot.GlobalPosition;
         Vector2 planarPosition = PlanarPosition(position);
@@ -259,7 +365,7 @@ public partial class Arena : Node3D
 
         UpdateWheelRotation(_leftWheel, Motors.Left.ShaftRotation);
         UpdateWheelRotation(_rightWheel, Motors.Right.ShaftRotation);
-        if (++_telemetryTicks >= 6)
+        if (++_telemetryTicks >= 6 && !_stepSyncPending)
         {
             RefreshTelemetry();
         }
@@ -424,10 +530,7 @@ public partial class Arena : Node3D
 
     private void RefreshFirmwareTelemetry()
     {
-        string owner = Avm.OwnsDrive ? "AVM" : _firmware.IsActive ? "Firmware"
-            : _contractDriveActive ? "Robot contract"
-            : KeyboardControlEnabled ? "Keyboard" : "External";
-        _panel.UpdateFirmware(_firmware.Result, owner, _firmwareDisplacement, _firmwareRotation);
+        _panel.UpdateFirmware(_firmware.Result, DriveOwner, _firmwareDisplacement, _firmwareRotation);
     }
 
     private sealed class ExternalDrive(Arena arena) : IMotorHardware

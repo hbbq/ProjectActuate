@@ -18,7 +18,7 @@ Working names are **ActScript** for the high-level language, **ActASM** for asse
 
 Games could generate programs from cards, visual blocks, scripts, or other interfaces. Keyboard control and external AI may drive a compatible robot contract directly. Game modes may eventually vary processor program and data memory, instruction budget, capabilities, parallel resources, reliability, and fault tolerance. Simulated faults could affect virtual registers, memory, sensors, power, and communication. Those faults must stay within the simulation's own data and never affect host memory integrity.
 
-AVM-16 ISA 1.0 supplies the first executable core and raw byte encoding. Binary container format, high-level numeric and type systems, language syntax, advanced processor profiles, and embedded runtime strategy remain open. [ISA 1.0](AVM-16-ISA.md)
+AVM-16 ISA 1.1 extends the first executable core and raw byte encoding with stack pointer access and indirect calls. Binary container format, high-level numeric and type systems, language syntax, advanced processor profiles, and embedded runtime strategy remain open. [ISA 1.1](AVM-16-ISA.md)
 
 ## Processor research
 

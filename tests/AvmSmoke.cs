@@ -39,6 +39,7 @@ public partial class AvmSmoke : Node
             await CheckSensorControlledApproach();
             await CheckFirmwarePolling();
             await CheckOwnershipAndLifecycle();
+            await new AvmDebugChecks(this, _arena).Run();
             GD.Print("AVM integration smoke test passed.");
             GetTree().Quit();
         }
@@ -79,6 +80,8 @@ public partial class AvmSmoke : Node
             ("Counting loop", 0, 5),
             ("Conditional branch", 2, 1),
             ("Memory round trip", 1, 0xbeef),
+            ("Stack frame", 3, 0x1234),
+            ("Indirect subroutine", 0, 1),
             ("Stack and subroutine", 1, 7),
         };
         foreach (var (name, register, value) in programs)
@@ -283,7 +286,7 @@ public partial class AvmSmoke : Node
         }
     }
 
-    private static void SendKey(Key key, bool pressed)
+    internal static void SendKey(Key key, bool pressed)
     {
         using var input = new InputEventKey
         {

@@ -16,7 +16,7 @@ public enum AvmStatus
 public enum AvmFaultCode
 {
     InstructionOutOfRange, InvalidOpcode, TruncatedInstruction, InvalidRegister, MemoryOutOfRange,
-    JumpOutOfRange, StackOverflow, StackUnderflow, DivisionByZero, HostError,
+    JumpOutOfRange, StackOverflow, StackUnderflow, DivisionByZero, HostError, InvalidStackPointer,
 }
 
 public sealed record AvmFault(AvmFaultCode Code, ushort PC, string Message);

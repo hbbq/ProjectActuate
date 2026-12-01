@@ -22,7 +22,11 @@ Contract 1.0 defines transport-independent robot semantics. The virtual adapter 
 
 ## Phase 0.5 · AVM-16
 
-The 16-bit processor executes raw bytecode in bounded slices. The CPU lab loads and inspects programs, and an external adapter lets programs use Robot Contract 1.0. Standalone conformance and headless simulation can verify the phase independently. [ISA 1.0](AVM-16-ISA.md) · [Phase 0.5 report](PHASE-0.5-REPORT.md)
+The 16-bit processor executes raw bytecode in bounded slices. The CPU lab loads and inspects programs, and an external adapter lets programs use Robot Contract 1.0. Standalone conformance and headless simulation can verify the phase independently. [Phase 0.5 report](PHASE-0.5-REPORT.md)
+
+## Phase 0.5.1 · Debugging and ISA refinement
+
+The CPU lab can freeze the simulation, step an instruction or advance one physics timestep before resuming. ISA 1.1 adds explicit stack pointer access and indirect calls while retaining ISA 1.0 bytecode compatibility. [ISA 1.1](AVM-16-ISA.md) · [Phase 0.5.1 report](PHASE-0.5.1-REPORT.md)
 
 ## Planned Phase 0.6 · ActASM
 

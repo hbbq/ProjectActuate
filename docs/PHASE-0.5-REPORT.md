@@ -1,6 +1,8 @@
 # Phase 0.5 evaluation
 
-AVM-16 executes raw bytecode in a standalone .NET library. The reference simulator attaches a robot bus through Robot Contract 1.0 and schedules CPU slices using physics time. The CPU laboratory loads and inspects programs without changing the accepted motors, sensors, firmware, or physics. [ISA 1.0](AVM-16-ISA.md) · [Robot ABI 1.0](AVM-16-ROBOT-ABI.md)
+This report records the original Phase 0.5 behavior. A later evaluation documents the current ISA and debugger controls. [Phase 0.5.1 evaluation](PHASE-0.5.1-REPORT.md)
+
+AVM-16 executes raw bytecode in a standalone .NET library. The reference simulator attaches a robot bus through Robot Contract 1.0 and schedules CPU slices using physics time. The CPU laboratory loads and inspects programs without changing the accepted motors, sensors, firmware, or physics. [AVM-16 ISA](AVM-16-ISA.md) · [Robot ABI 1.0](AVM-16-ROBOT-ABI.md)
 
 ## Consequential decisions
 

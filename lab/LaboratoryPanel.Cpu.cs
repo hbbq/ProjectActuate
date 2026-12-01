@@ -14,15 +14,21 @@ public partial class LaboratoryPanel
         FontNames = ["Consolas", "DejaVu Sans Mono"],
     };
 
-    private AvmLaboratory? _avm;
+    private Arena? _cpuArena;
+    private AvmLaboratory? CpuLab => _cpuArena?.Avm;
     private Control _cpuPage = null!;
     private readonly Control[] _cpuViews = new Control[4];
     private readonly LineEdit[] _cpuRegisterFields = new LineEdit[10];
     private Button _cpuRun = null!;
     private Button _cpuPause = null!;
     private Button _cpuStep = null!;
+    private Button _cpuFreeze = null!;
+    private Button _cpuTick = null!;
+    private CheckButton _cpuTickBudget = null!;
     private Button _cpuMemoryWrite = null!;
     private SpinBox _cpuClock = null!;
+    private Label _cpuSimulation = null!;
+    private Label _cpuRobot = null!;
     private Label _cpuState = null!;
     private Label _cpuFlags = null!;
     private Label _cpuCounters = null!;
@@ -42,68 +48,124 @@ public partial class LaboratoryPanel
     private void BuildCpuPage(TabContainer tabs)
     {
         var page = new VBoxContainer { Name = "CPU" };
-        page.AddThemeConstantOverride("separation", 6);
+        page.AddThemeConstantOverride("separation", 4);
         tabs.AddChild(page);
         _cpuPage = page;
 
+        _cpuSimulation = AddCpuLabel(page, "Simulation", 15, Teal);
+        _cpuRobot = AddCpuLabel(page, "Robot", 13, Muted);
         _cpuState = AddCpuLabel(page, "State", 15, Teal);
+        _cpuState.MouseFilter = MouseFilterEnum.Pass;
         _cpuFlags = AddCpuLabel(page, "Flags", 13, Muted);
         _cpuCounters = AddCpuLabel(page, "Counters", 13, Muted);
         _cpuDecode = AddCpuLabel(page, "Decode", 13, Ink);
         _cpuDecode.AddThemeFontOverride("font", CpuMonospace);
 
-        var actions = new HBoxContainer { Name = "Actions" };
-        actions.AddThemeConstantOverride("separation", 5);
-        page.AddChild(actions);
-        _cpuRun = MakeButton("Run", "Run", true);
-        _cpuRun.Pressed += () =>
+        var debug = new HBoxContainer { Name = "DebugActions" };
+        debug.AddThemeConstantOverride("separation", 5);
+        page.AddChild(debug);
+
+        _cpuFreeze = MakeButton("Freeze", "Freeze", true);
+        _cpuFreeze.TooltipText = "Freeze or resume the simulation with its current CPU, robot, and drive state.";
+        _cpuFreeze.Pressed += () => ActivateCpuControl(arena =>
         {
-            ReleaseParameterFocus();
-            if (_avm is { } avm && !avm.Run())
+            if (arena.IsDebugPaused)
             {
-                CpuMessage("Reset or load bytecode to run again.", true);
+                arena.ResumeSimulation();
             }
             else
             {
-                CpuMessage("");
-            }
-            RefreshCpu();
-        };
-        actions.AddChild(_cpuRun);
-
-        _cpuPause = MakeButton("Pause", "Pause", false);
-        _cpuPause.Pressed += () =>
-        {
-            ReleaseParameterFocus();
-            _avm?.Pause();
-            CpuMessage("CPU paused. Robot physics continues.");
-            RefreshCpu();
-        };
-        actions.AddChild(_cpuPause);
-
-        _cpuStep = MakeButton("Step", "Step", false);
-        _cpuStep.Pressed += () =>
-        {
-            ReleaseParameterFocus();
-            if (_avm is { } avm)
-            {
-                avm.Step();
+                arena.DebugPause();
             }
             CpuMessage("");
-            RefreshCpu();
-        };
-        actions.AddChild(_cpuStep);
+        });
+        debug.AddChild(_cpuFreeze);
 
-        var reset = MakeButton("Reset", "Reset", false);
-        reset.TooltipText = "Reset the processor state and retain the current RAM contents.";
-        reset.Pressed += () =>
+        _cpuStep = MakeButton("Step", "Step instruction", false);
+        _cpuStep.TooltipText = "Execute one instruction while frozen. Its effects are retained and robot time stays fixed.";
+        _cpuStep.Pressed += () => ActivateCpuControl(arena =>
         {
-            ReleaseParameterFocus();
-            _avm?.Reset();
-            CpuMessage("Processor reset. RAM retained.");
-            RefreshCpu();
+            bool retired = arena.DebugStepInstruction();
+            CpuMessage(retired ? "" : "No instruction retired.");
+        });
+        debug.AddChild(_cpuStep);
+
+        _cpuTick = MakeButton("Tick", "Tick", false);
+        _cpuTick.TooltipText = "Advance one normal physics timestep and stay frozen.";
+        _cpuTick.Pressed += () => ActivateCpuControl(arena =>
+        {
+            if (arena.DebugStepSimulation(_cpuTickBudget.ButtonPressed))
+            {
+                CpuMessage("");
+            }
+        });
+        debug.AddChild(_cpuTick);
+
+        var tickOptions = new HBoxContainer { Name = "TickOptions" };
+        tickOptions.AddThemeConstantOverride("separation", 5);
+        page.AddChild(tickOptions);
+
+        _cpuTickBudget = new CheckButton
+        {
+            Name = "TickCpu",
+            Text = "Run CPU on tick",
+            ButtonPressed = true,
+            FocusMode = FocusModeEnum.None,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            TooltipText = "Use the normal cycle budget if the CPU is running. Off advances only the robot and physics.",
         };
+        _cpuTickBudget.AddThemeFontSizeOverride("font_size", 13);
+        tickOptions.AddChild(_cpuTickBudget);
+
+        var stop = MakeButton("EmergencyStop", "Emergency stop", false);
+        stop.AddThemeStyleboxOverride("normal", Box(new Color("#462c2b"), new Color("#925e52"), 9f, 4f));
+        stop.AddThemeStyleboxOverride("hover", Box(new Color("#5b3733"), new Color("#b87462"), 9f, 4f));
+        stop.TooltipText = "Suspend CPU execution, zero motor commands, and cancel active firmware motion.";
+        stop.Pressed += () => ActivateCpuControl(arena =>
+        {
+            arena.EmergencyStop();
+            CpuMessage("Emergency stop issued.");
+        });
+        tickOptions.AddChild(stop);
+
+        var actions = MakeGrid("Actions", 2);
+        page.AddChild(actions);
+
+        _cpuRun = MakeButton("Run", "Run CPU", true);
+        _cpuRun.TooltipText = "Enable automatic execution when simulation time advances.";
+        _cpuRun.Pressed += () => ActivateCpuControl(arena =>
+        {
+            bool running = arena.Avm.Run();
+            CpuMessage(running ? "" : "Reset or load bytecode to run again.", !running);
+        });
+        actions.AddChild(_cpuRun);
+
+        _cpuPause = MakeButton("Pause", "Suspend CPU", false);
+        _cpuPause.TooltipText = "Stop automatic execution and release AVM drive output and firmware motion.";
+        _cpuPause.Pressed += () => ActivateCpuControl(arena =>
+        {
+            arena.Avm.Pause();
+            CpuMessage("CPU suspended. AVM drive released.");
+        });
+        actions.AddChild(_cpuPause);
+
+        var reset = MakeButton("Reset", "Reset CPU", false);
+        reset.TooltipText = "Reset the processor state and retain the current RAM contents.";
+        reset.Pressed += () => ActivateCpuControl(arena =>
+        {
+            arena.Avm.Reset();
+            CpuMessage("Processor reset. RAM retained.");
+        });
         actions.AddChild(reset);
+
+        var reload = MakeButton("Reload", "Reload program", false);
+        reload.TooltipText = "Restore the loaded bytecode and initial RAM contents, then reset the CPU.";
+        reload.Pressed += () => ActivateCpuControl(arena =>
+        {
+            bool reloaded = arena.Avm.Reload();
+            CpuMessage(reloaded ? "Original program and RAM restored." : "Load a program first.", !reloaded);
+        });
+        actions.AddChild(reload);
 
         var clock = MakeGrid("Clock", 2);
         var clockCaption = Text("Clock · cycles/s", 13, Muted);
@@ -112,7 +174,7 @@ public partial class LaboratoryPanel
         _cpuClock = MakeNumberField("Rate", 60, 60000, 1, 1200, 100f);
         _cpuClock.ValueChanged += value =>
         {
-            if (_avm is { } avm && double.IsFinite(value))
+            if (CpuLab is { } avm && double.IsFinite(value))
             {
                 avm.CyclesPerSecond = (int)value;
             }
@@ -147,7 +209,7 @@ public partial class LaboratoryPanel
     private Control BuildCpuProgram(VBoxContainer page)
     {
         var contents = new VBoxContainer { Name = "Program" };
-        contents.AddThemeConstantOverride("separation", 7);
+        contents.AddThemeConstantOverride("separation", 5);
         page.AddChild(contents);
 
         _cpuDemo = new OptionButton { Name = "Demo", FocusMode = FocusModeEnum.None };
@@ -177,12 +239,11 @@ public partial class LaboratoryPanel
         };
         contents.AddChild(loadDemo);
 
-        contents.AddChild(Text("Raw bytecode", 14, Teal));
         _cpuHex = new TextEdit
         {
             Name = "Hex",
-            PlaceholderText = "00 01",
-            CustomMinimumSize = new Vector2(0, 112),
+            PlaceholderText = "Raw bytecode · 00 01",
+            CustomMinimumSize = new Vector2(0, 82),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
         _cpuHex.AddThemeStyleboxOverride("normal", Box(new Color("#0c1723"), Border, 6, 4));
@@ -215,7 +276,7 @@ public partial class LaboratoryPanel
             values.AddChild(field);
         }
 
-        AddCpuLabel(contents, "Help", 13, Muted).Text = "While paused, enter a hex value and press Enter to write it.";
+        AddCpuLabel(contents, "Help", 13, Muted).Text = "Freeze the simulation or suspend the CPU, then enter a hex value and press Enter to write it.";
         return contents;
     }
 
@@ -229,7 +290,7 @@ public partial class LaboratoryPanel
         _cpuFollow.AddThemeFontSizeOverride("font_size", 13);
         _cpuFollow.Toggled += following =>
         {
-            if (!following && _avm is { } avm)
+            if (!following && CpuLab is { } avm)
             {
                 _cpuPageAddress = Math.Min(avm.Cpu.PC, avm.Cpu.MemorySize - 1);
                 _cpuInspectAddress.Text = _cpuPageAddress.ToString("X4", CultureInfo.InvariantCulture);
@@ -264,7 +325,7 @@ public partial class LaboratoryPanel
             ScrollActive = false,
             SelectionEnabled = false,
             FocusMode = FocusModeEnum.None,
-            CustomMinimumSize = new Vector2(0, 165),
+            CustomMinimumSize = new Vector2(0, 147),
         };
         _cpuDump.AddThemeColorOverride("default_color", Ink);
         _cpuDump.AddThemeFontOverride("normal_font", CpuMonospace);
@@ -291,7 +352,7 @@ public partial class LaboratoryPanel
         var scroll = new ScrollContainer
         {
             Name = "Scroll",
-            CustomMinimumSize = new Vector2(0, 368),
+            CustomMinimumSize = new Vector2(0, 220),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             FocusMode = FocusModeEnum.None,
         };
@@ -303,9 +364,10 @@ public partial class LaboratoryPanel
         return contents;
     }
 
-    public void InitializeCpu(AvmLaboratory avm)
+    public void InitializeCpu(Arena arena)
     {
-        _avm = avm;
+        _cpuArena = arena;
+        var avm = arena.Avm;
         _cpuClock.SetValueNoSignal(avm.CyclesPerSecond);
         _cpuFollow.Text = FormattableString.Invariant($"Follow PC · {avm.Cpu.MemorySize} B RAM");
         RefreshCpu();
@@ -313,20 +375,44 @@ public partial class LaboratoryPanel
 
     public void RefreshCpu()
     {
-        if (_avm is not { } avm || !_cpuPage.IsVisibleInTree())
+        if (_cpuArena is not { } arena || !_cpuPage.IsVisibleInTree())
         {
             return;
         }
 
+        var avm = arena.Avm;
         var cpu = avm.Cpu;
+        bool frozen = arena.IsDebugPaused;
+        bool stepPending = arena.IsSimulationStepPending;
+        var robotTime = arena.Robot.Time;
+        string world = stepPending ? "step pending" : frozen ? "frozen" : "running";
+        _cpuSimulation.Text = $"Simulation {world}";
+        _cpuSimulation.AddThemeColorOverride("font_color", frozen ? Amber : Teal);
+        string operation = "—";
+        if (arena.Robot.ActiveOperation is { } active)
+        {
+            string command = active.CommandId.StartsWith("motion.", StringComparison.Ordinal)
+                ? active.CommandId[7..]
+                : active.CommandId;
+            operation = FormattableString.Invariant($"#{active.Id} · {command} · {active.ElapsedSeconds:F3} s");
+        }
+        _cpuRobot.Text = FormattableString.Invariant(
+            $"Robot time {robotTime.Seconds:F3} s · epoch {robotTime.Epoch}\nDrive owner · {arena.DriveOwner}\nFirmware · {operation}");
+        _cpuFreeze.Text = frozen ? "Resume" : "Freeze";
+        _cpuFreeze.Disabled = stepPending;
+        _cpuTick.Disabled = !frozen || stepPending;
+        _cpuTickBudget.Disabled = stepPending;
+
         if (cpu.Fault is { } fault)
         {
-            _cpuState.Text = $"Faulted · {fault.Code} at {fault.PC:X4}\n{fault.Message}";
+            _cpuState.Text = $"CPU faulted · PC {cpu.PC:X4} · SP {cpu.SP:X4}\n{fault.Code} at {fault.PC:X4}";
+            _cpuState.TooltipText = fault.Message;
             _cpuState.AddThemeColorOverride("font_color", Amber);
         }
         else
         {
-            _cpuState.Text = $"{cpu.Status} · PC {cpu.PC:X4} · SP {cpu.SP:X4}";
+            _cpuState.Text = $"CPU {cpu.Status} · PC {cpu.PC:X4} · SP {cpu.SP:X4}";
+            _cpuState.TooltipText = "";
             _cpuState.AddThemeColorOverride("font_color", Teal);
         }
         _cpuFlags.Text = $"Flags · {FormatCpuFlag(cpu.Flags, AvmFlags.Zero, 'Z')} " +
@@ -338,18 +424,19 @@ public partial class LaboratoryPanel
         _cpuDecode.Text = decoded.Valid
             ? FormattableString.Invariant($"{decoded.Text} · {decoded.Length} B / {decoded.Cycles} c")
             : decoded.Text;
-        bool paused = cpu.Status == AvmStatus.Paused;
-        _cpuRun.Disabled = !paused;
-        _cpuStep.Disabled = !paused;
-        _cpuPause.Disabled = cpu.Status != AvmStatus.Running;
+        bool canExecute = cpu.Status is AvmStatus.Running or AvmStatus.Paused;
+        bool canEdit = CanEditCpu(arena);
+        _cpuRun.Disabled = stepPending || cpu.Status != AvmStatus.Paused;
+        _cpuStep.Disabled = !frozen || stepPending || !canExecute;
+        _cpuPause.Disabled = cpu.Status != AvmStatus.Running && !avm.OwnsDrive;
 
         switch (_cpuView.Selected)
         {
             case 1:
-                RefreshCpuRegisters(cpu, paused);
+                RefreshCpuRegisters(cpu, canEdit);
                 break;
             case 2:
-                RefreshCpuMemory(cpu, paused);
+                RefreshCpuMemory(cpu, canEdit);
                 break;
             case 3:
                 RefreshCpuTrace(avm);
@@ -357,12 +444,12 @@ public partial class LaboratoryPanel
         }
     }
 
-    private void RefreshCpuRegisters(AvmCpu cpu, bool paused)
+    private void RefreshCpuRegisters(AvmCpu cpu, bool canEdit)
     {
         for (int index = 0; index < _cpuRegisterFields.Length; index++)
         {
             var field = _cpuRegisterFields[index];
-            field.Editable = paused;
+            field.Editable = canEdit;
             if (!field.HasFocus())
             {
                 ushort value = index < 8 ? cpu.GetRegister(index) : index == 8 ? cpu.PC : cpu.SP;
@@ -371,10 +458,10 @@ public partial class LaboratoryPanel
         }
     }
 
-    private void RefreshCpuMemory(AvmCpu cpu, bool paused)
+    private void RefreshCpuMemory(AvmCpu cpu, bool canEdit)
     {
-        _cpuMemoryByte.Editable = paused;
-        _cpuMemoryWrite.Disabled = !paused;
+        _cpuMemoryByte.Editable = canEdit;
+        _cpuMemoryWrite.Disabled = !canEdit;
 
         int anchor = _cpuFollow.ButtonPressed ? cpu.PC : _cpuPageAddress;
         int bounded = Math.Clamp(anchor, 0, cpu.MemorySize - 1);
@@ -451,7 +538,7 @@ public partial class LaboratoryPanel
     private void LoadCpuHex(string text, bool copyToEditor)
     {
         ReleaseParameterFocus();
-        if (_avm is not { } avm)
+        if (CpuLab is not { } avm)
         {
             return;
         }
@@ -476,7 +563,7 @@ public partial class LaboratoryPanel
 
     private void ApplyCpuRegister(int register, string input)
     {
-        if (_avm is not { } avm)
+        if (_cpuArena is not { } arena)
         {
             return;
         }
@@ -487,14 +574,14 @@ public partial class LaboratoryPanel
         }
         else
         {
-            bool written = register switch
+            bool written = EditCpuState(arena, cpu => register switch
             {
-                < 8 => avm.Cpu.TrySetRegister(register, value),
-                8 => avm.Cpu.TrySetPC(value),
-                _ => avm.Cpu.TrySetSP(value),
-            };
-            string message = written ? "Register written." : avm.Cpu.Status != AvmStatus.Paused
-                ? "Pause the CPU before writing registers."
+                < 8 => cpu.TrySetRegister(register, value),
+                8 => cpu.TrySetPC(value),
+                _ => cpu.TrySetSP(value),
+            });
+            string message = written ? "Register written." : !CanEditCpu(arena)
+                ? "Freeze the simulation or suspend the CPU before writing registers."
                 : register == 8 ? "PC must address installed RAM." : "SP must be even and within stack bounds.";
             CpuMessage(message, !written);
         }
@@ -504,7 +591,7 @@ public partial class LaboratoryPanel
     private void ShowCpuMemoryAddress()
     {
         ReleaseParameterFocus();
-        if (_avm is { } avm && TryParseCpuHex(_cpuInspectAddress.Text, out ushort address) &&
+        if (CpuLab is { } avm && TryParseCpuHex(_cpuInspectAddress.Text, out ushort address) &&
             address < avm.Cpu.MemorySize)
         {
             _cpuFollow.SetPressedNoSignal(false);
@@ -521,7 +608,7 @@ public partial class LaboratoryPanel
     private void BrowseCpuMemory(int delta)
     {
         ReleaseParameterFocus();
-        if (_avm is not { } avm)
+        if (CpuLab is not { } avm)
         {
             return;
         }
@@ -538,25 +625,66 @@ public partial class LaboratoryPanel
     private void WriteCpuMemoryByte()
     {
         ReleaseParameterFocus();
-        if (_avm is not { } avm)
+        if (_cpuArena is not { } arena)
         {
             return;
         }
-        if (!TryParseCpuHex(_cpuInspectAddress.Text, out ushort address) || address >= avm.Cpu.MemorySize ||
+        if (!TryParseCpuHex(_cpuInspectAddress.Text, out ushort address) || address >= arena.Avm.Cpu.MemorySize ||
             !TryParseCpuHex(_cpuMemoryByte.Text, out ushort value) || value > byte.MaxValue)
         {
             CpuMessage("Enter a valid RAM address and a hex byte from 00 to FF.", true);
             return;
         }
-        if (!avm.Cpu.TryWriteMemory(address, (byte)value))
+        if (!EditCpuState(arena, cpu => cpu.TryWriteMemory(address, (byte)value)))
         {
-            CpuMessage("Pause the CPU before writing RAM.", true);
+            CpuMessage("Freeze the simulation or suspend the CPU before writing RAM.", true);
             return;
         }
         _cpuPageAddress = address;
         _cpuFollow.SetPressedNoSignal(false);
         CpuMessage(FormattableString.Invariant($"Wrote {value:X2} at {address:X4}."));
         RefreshCpu();
+    }
+
+    private void ActivateCpuControl(Action<Arena> action)
+    {
+        if (_cpuArena is { } arena)
+        {
+            ReleaseParameterFocus();
+            action(arena);
+            RefreshCpu();
+        }
+    }
+
+    private static bool CanEditCpu(Arena arena) =>
+        !arena.IsSimulationStepPending &&
+        (arena.Avm.Cpu.Status == AvmStatus.Paused ||
+         arena.IsDebugPaused && arena.Avm.Cpu.Status == AvmStatus.Running);
+
+    private static bool EditCpuState(Arena arena, Func<AvmCpu, bool> edit)
+    {
+        if (!CanEditCpu(arena))
+        {
+            return false;
+        }
+
+        var cpu = arena.Avm.Cpu;
+        bool running = cpu.Status == AvmStatus.Running;
+        if (running)
+        {
+            cpu.Pause();
+        }
+        try
+        {
+            return edit(cpu);
+        }
+        finally
+        {
+            if (running)
+            {
+                cpu.Run();
+            }
+        }
     }
 
     private void CpuMessage(string message, bool error = false)
