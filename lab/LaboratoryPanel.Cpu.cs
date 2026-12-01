@@ -17,7 +17,7 @@ public partial class LaboratoryPanel
     private Arena? _cpuArena;
     private AvmLaboratory? CpuLab => _cpuArena?.Avm;
     private Control _cpuPage = null!;
-    private readonly Control[] _cpuViews = new Control[4];
+    private readonly Control[] _cpuViews = new Control[5];
     private readonly LineEdit[] _cpuRegisterFields = new LineEdit[10];
     private Button _cpuRun = null!;
     private Button _cpuPause = null!;
@@ -60,6 +60,8 @@ public partial class LaboratoryPanel
         _cpuCounters = AddCpuLabel(page, "Counters", 13, Muted);
         _cpuDecode = AddCpuLabel(page, "Decode", 13, Ink);
         _cpuDecode.AddThemeFontOverride("font", CpuMonospace);
+        _cpuDecode.MouseFilter = MouseFilterEnum.Pass;
+        _cpuDecode.TooltipText = "Live RAM decoded from the current PC.";
 
         var debug = new HBoxContainer { Name = "DebugActions" };
         debug.AddThemeConstantOverride("separation", 5);
@@ -185,7 +187,7 @@ public partial class LaboratoryPanel
 
         _cpuView = new OptionButton { Name = "View", FocusMode = FocusModeEnum.None };
         _cpuView.AddThemeFontSizeOverride("font_size", 14);
-        foreach (string view in new[] { "Program", "Registers", "Memory", "External calls" })
+        foreach (string view in new[] { "Program", "Registers", "Memory", "External calls", "Source" })
         {
             _cpuView.AddItem(view);
         }
@@ -194,6 +196,7 @@ public partial class LaboratoryPanel
         _cpuViews[1] = BuildCpuRegisters(page);
         _cpuViews[2] = BuildCpuMemory(page);
         _cpuViews[3] = BuildCpuCalls(page);
+        _cpuViews[4] = BuildCpuSource(page);
         _cpuMessage = AddCpuLabel(page, "Message", 13, Muted);
         _cpuMessage.Visible = false;
 
@@ -370,6 +373,7 @@ public partial class LaboratoryPanel
         var avm = arena.Avm;
         _cpuClock.SetValueNoSignal(avm.CyclesPerSecond);
         _cpuFollow.Text = FormattableString.Invariant($"Follow PC · {avm.Cpu.MemorySize} B RAM");
+        RefreshActAsm();
         RefreshCpu();
     }
 
@@ -440,6 +444,9 @@ public partial class LaboratoryPanel
                 break;
             case 3:
                 RefreshCpuTrace(avm);
+                break;
+            case 4:
+                RefreshCpuSource(avm, decoded);
                 break;
         }
     }

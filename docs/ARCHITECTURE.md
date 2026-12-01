@@ -1,6 +1,6 @@
 # Architecture
 
-ProjectActuate uses a Godot .NET application plus standalone libraries for the robot contract and AVM-16. `Arena` coordinates a fixed-step simulation, configuration, resetting the experiment, and developer telemetry. Godot and Jolt integrate the chassis and crate and resolve their contacts with the arena.
+ProjectActuate uses a Godot .NET application plus standalone libraries for the robot contract, AVM-16 and ActASM. `Arena` coordinates a fixed-step simulation, configuration, resetting the experiment, and developer telemetry. Godot and Jolt integrate the chassis and crate and resolve their contacts with the arena.
 
 | Layer | Responsibility |
 | --- | --- |
@@ -30,6 +30,12 @@ The standalone AVM library owns RAM, registers, decode and instruction semantics
 
 Debug freeze gates both the arena callback and its Jolt physics space. It keeps the rendering and laboratory UI active. A single simulation step follows the normal physics schedule and pauses again after the engine publishes the updated bodies. The CPU slice is optional for that step. A separate instruction step preserves its robot-facing effects at the current robot time. CPU suspension and emergency stop remain explicit drive safety actions. [Debugger controls](AVM-16-ROBOT-ABI.md#control-and-scheduling-in-projectactuate)
 
+## ActASM
+
+The standalone ActASM library references the AVM instruction definitions and decoder. It assembles instructions and resolves global symbols, placement and includes. The library produces a zero-based initial RAM image with a separate entry address. Its optional debug map contains original source and bytes. The CLI can emit the payload alone, wrap it in a minimal AVMI file, or export the map separately. The CPU receives RAM contents and an entry address through its load interface and has no dependency on ActASM.
+
+The laboratory keeps the editor buffer, latest successful assembly and loaded image separate. The CPU Source view uses the loaded debug map for original source context and the live decoder for current instructions. The reference robot ports and services are handwritten include definitions. They do not enter the generic assembler or decoder. [ActASM reference](ACTASM.md) · [Reference include](../examples/actasm/robot-abi-1.0.inc)
+
 ## Long-term compatibility
 
-A transport- and engine-independent robot contract is the portability target. AVM-16 calls the contract in the simulator. The future embedded runtime should do the same via its physical adapter. The same bytecode format should execute in both environments. Compilers, an assembler and debugging tools would operate on that format. Physical deployments need independent local limits, emergency stop and watchdog behavior. Future fault injection must act only on explicitly simulated state. The versioned ISA defines raw bytes and the reference ABI. The binary container, embedded runtime strategy, transport, and further contract capabilities remain open. [Vision](VISION.md)
+A transport- and engine-independent robot contract is the portability target. AVM-16 calls the contract in the simulator. The future embedded runtime should do the same via its physical adapter. The same bytecode format should execute in both environments. ActASM and the disassembler operate on those bytes. The future compiler can use the same encodings. Physical deployments need independent local limits, emergency stop and watchdog behavior. Future fault injection must act only on explicitly simulated state. The versioned ISA defines raw bytes and the reference ABI. Embedded deployment packaging, runtime strategy, transport and further contract capabilities remain open. [Vision](VISION.md)

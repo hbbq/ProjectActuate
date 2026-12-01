@@ -53,6 +53,10 @@ try {
             if ($LASTEXITCODE -ne 0) {
                 throw "Standalone AVM tests failed with exit code $LASTEXITCODE."
             }
+            dotnet run --project tests/actasm/ActAsmChecks.csproj
+            if ($LASTEXITCODE -ne 0) {
+                throw "Standalone ActASM tests failed with exit code $LASTEXITCODE."
+            }
             function Invoke-SmokeScene($scene, $fps, $success) {
                 Write-Output "Running $scene at $fps fixed FPS"
                 $output = & $GodotPath --headless --path $root --fixed-fps $fps --quit-after 2400 "res://tests/$scene.tscn"
@@ -69,6 +73,7 @@ try {
             Invoke-SmokeScene FirmwareSmoke 60 'Firmware smoke test passed.'
             Invoke-SmokeScene ContractSmoke 60 'Robot contract smoke test passed.'
             Invoke-SmokeScene AvmSmoke 60 'AVM integration smoke test passed.'
+            Invoke-SmokeScene ActAsmSmoke 60 'ActASM integration smoke test passed.'
         }
     }
 

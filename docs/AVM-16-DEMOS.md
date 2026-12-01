@@ -2,6 +2,8 @@
 
 Select a demonstration under **CPU → Program** or paste its hex bytes and select **Load hex**. The loader places the bytes at 0000. The listings explain the bytes and use labels for readability. The decoder always reads current RAM.
 
+The corresponding ActASM source files assemble to these same bytes and entry points. Load them in ActASM to edit or inspect the original source while stepping the resulting machine code. [ActASM demonstrations](../examples/actasm/demos) · [Language reference](ACTASM.md)
+
 ## Arithmetic
 
 R0 ends at 60 after addition and multiplication.

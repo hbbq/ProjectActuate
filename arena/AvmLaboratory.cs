@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectActuate.ActAsm;
 using ProjectActuate.Avm;
 using ProjectActuate.RobotApi;
 
@@ -8,7 +9,6 @@ namespace ProjectActuate;
 public sealed class AvmLaboratory
 {
     private readonly AvmRobotBus _bus;
-    private byte[]? _loadedImage;
     private double _credit;
     private bool _retainDebugDrive;
     private int _cyclesPerSecond = 1200;
@@ -20,6 +20,9 @@ public sealed class AvmLaboratory
     }
 
     public AvmCpu Cpu { get; }
+    public ProgramImage? LoadedImage { get; private set; }
+    public DebugMap? LoadedDebug => LoadedImage?.Debug;
+    public string? LoadedProgramName { get; private set; }
     public IReadOnlyList<string> RecentCalls => _bus.RecentCalls;
     public int CyclesPerSecond
     {
@@ -32,18 +35,25 @@ public sealed class AvmLaboratory
 
     public bool Load(byte[] bytes)
     {
-        if (!Cpu.LoadProgram(bytes))
+        return bytes is { Length: > 0 } && bytes.Length <= Cpu.MemorySize &&
+            Load(new ProgramImage(0, bytes), "Raw bytecode");
+    }
+
+    public bool Load(ProgramImage image, string? name = null)
+    {
+        if (!Cpu.LoadImage(image.Memory.Span, image.Entry))
         {
             return false;
         }
-        _loadedImage = (byte[])bytes.Clone();
+        LoadedImage = image;
+        LoadedProgramName = name ?? "ActASM image";
         FinishLoad("Program loaded. AVM drive released.");
         return true;
     }
 
     public bool Reload()
     {
-        if (_loadedImage is null || !Cpu.LoadProgram(_loadedImage))
+        if (LoadedImage is not { } image || !Cpu.LoadImage(image.Memory.Span, image.Entry))
         {
             return false;
         }

@@ -1,4 +1,5 @@
 using System;
+using Operands = ProjectActuate.Avm.AvmInstructionSet.Operands;
 
 namespace ProjectActuate.Avm;
 
@@ -8,7 +9,7 @@ public sealed class AvmCpu
     public const int AddressSpaceSize = 65536;
     public const int MinimumMemorySize = 256;
     public const int RegisterCount = 8;
-    private const int StatusRegister = 7;
+    internal const int StatusRegister = RegisterCount - 1;
 
     private readonly byte[] _memory;
     private readonly ushort[] _registers = new ushort[RegisterCount];
@@ -49,11 +50,28 @@ public sealed class AvmCpu
             return false;
         }
 
+        LoadMemory(bytes, address, address);
+        return true;
+    }
+
+    /// <summary>Load a zero-based initial RAM image with an independent entry point.</summary>
+    public bool LoadImage(ReadOnlySpan<byte> memory, ushort entry)
+    {
+        if (memory.IsEmpty || memory.Length > MemorySize || entry >= memory.Length)
+        {
+            return false;
+        }
+
+        LoadMemory(memory, 0, entry);
+        return true;
+    }
+
+    private void LoadMemory(ReadOnlySpan<byte> bytes, ushort address, ushort entry)
+    {
         Array.Clear(_memory);
         bytes.CopyTo(_memory.AsSpan(address));
-        _entry = address;
+        _entry = entry;
         Reset();
-        return true;
     }
 
     /// <summary>Restart at the last entry with a fresh CPU state and the current RAM contents.</summary>
@@ -156,32 +174,11 @@ public sealed class AvmCpu
     }
 
     /// <summary>Inspect the instruction currently in RAM at the given address without changing state.</summary>
-    public AvmDecodedInstruction Decode(ushort address)
-    {
-        if (!TryDecode(address, out Operands operands, out AvmFault? fault))
-        {
-            return new(false, fault!.Message, 0, 0, null);
-        }
-
-        var definition = operands.Definition;
-        string text = definition.OperandFormat switch
-        {
-            AvmOperandFormat.None => definition.Name,
-            AvmOperandFormat.Register => $"{definition.Name} R{operands.First}",
-            AvmOperandFormat.RegisterPair => $"{definition.Name} R{operands.First}, R{operands.Second}",
-            AvmOperandFormat.RegisterTriple => $"{definition.Name} R{operands.First}, R{operands.Second}, R{operands.Third}",
-            AvmOperandFormat.Word => $"{definition.Name} 0x{operands.Word:X4}",
-            _ => $"{definition.Name} R{operands.First}, 0x{operands.Word:X4}",
-        };
-        return new(true, text, definition.Length, definition.Cycles, definition);
-    }
-
-    private readonly record struct Operands(
-        AvmInstructionDefinition Definition, int First, int Second, int Third, ushort Word);
+    public AvmDecodedInstruction Decode(ushort address) => AvmInstructionSet.Decode(_memory, address);
 
     private bool DecodeForExecution(out Operands operands)
     {
-        if (TryDecode(PC, out operands, out AvmFault? fault))
+        if (AvmInstructionSet.TryDecode(_memory, PC, out operands, out AvmFault? fault))
         {
             return true;
         }
@@ -191,60 +188,6 @@ public sealed class AvmCpu
         return false;
     }
 
-    private bool TryDecode(ushort address, out Operands operands, out AvmFault? fault)
-    {
-        operands = default;
-        if (!HasMemory(address, 1))
-        {
-            fault = new(AvmFaultCode.InstructionOutOfRange, address, "The program counter is outside installed memory.");
-            return false;
-        }
-
-        byte opcode = _memory[address];
-        var definition = AvmInstructionSet.Find(opcode);
-        if (definition is null)
-        {
-            fault = new(AvmFaultCode.InvalidOpcode, address, $"Invalid opcode 0x{opcode:X2}.");
-            return false;
-        }
-
-        if (!HasMemory(address, definition.Length))
-        {
-            fault = new(AvmFaultCode.TruncatedInstruction, address, $"{definition.Name} extends past installed memory.");
-            return false;
-        }
-
-        var format = definition.OperandFormat;
-        int registerCount = format switch
-        {
-            AvmOperandFormat.Register or AvmOperandFormat.RegisterWord => 1,
-            AvmOperandFormat.RegisterPair => 2,
-            AvmOperandFormat.RegisterTriple => 3,
-            _ => 0,
-        };
-        int first = registerCount >= 1 ? _memory[address + 1] : 0;
-        int second = registerCount >= 2 ? _memory[address + 2] : 0;
-        int third = registerCount == 3 ? _memory[address + 3] : 0;
-        if (first >= RegisterCount || second >= RegisterCount || third >= RegisterCount ||
-            (opcode == (byte)AvmOpcode.In && first == StatusRegister))
-        {
-            string message = opcode == (byte)AvmOpcode.In && first == StatusRegister
-                ? "IN must use R0 through R6 as its destination. R7 receives the status."
-                : $"{definition.Name} contains an invalid register operand.";
-            fault = new(AvmFaultCode.InvalidRegister, address, message);
-            return false;
-        }
-
-        ushort word = format switch
-        {
-            AvmOperandFormat.Word => ReadWord(address + 1),
-            AvmOperandFormat.RegisterWord => ReadWord(address + 2),
-            _ => 0,
-        };
-        operands = new(definition, first, second, third, word);
-        fault = null;
-        return true;
-    }
 
     private bool Retire(Operands operands)
     {

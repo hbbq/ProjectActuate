@@ -28,9 +28,9 @@ The 16-bit processor executes raw bytecode in bounded slices. The CPU lab loads 
 
 The CPU lab can freeze the simulation, step an instruction or advance one physics timestep before resuming. ISA 1.1 adds explicit stack pointer access and indirect calls while retaining ISA 1.0 bytecode compatibility. [ISA 1.1](AVM-16-ISA.md) · [Phase 0.5.1 report](PHASE-0.5.1-REPORT.md)
 
-## Planned Phase 0.6 · ActASM
+## Phase 0.6 · ActASM
 
-Build an assembler, disassembler and debug mappings targeting the shared instruction definitions. Produce testable binaries and optional source-address maps. [Toolchain principles](VISION.md#toolchain-principles)
+ActASM assembles ISA 1.1 source to raw bytes or a program image with an independent entry. A standalone disassembler and optional source-address maps share the CPU decoder and instruction definitions. The laboratory can edit, assemble, load and inspect source alongside live RAM. [ActASM reference](ACTASM.md) · [Phase 0.6 report](PHASE-0.6-REPORT.md)
 
 ## Planned Phase 0.7 · ActScript
 

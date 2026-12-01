@@ -31,7 +31,7 @@ internal enum AvmOpcode : byte
 }
 
 /// <summary>AVM-16 v1.1 encodings shared by decoding, timing, and developer tools.</summary>
-public static class AvmInstructionSet
+public static partial class AvmInstructionSet
 {
     public const int MajorVersion = 1;
     public const int MinorVersion = 1;

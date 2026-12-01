@@ -32,6 +32,8 @@ Open **Contract** to inspect what a controller can discover and read. The Firmwa
 
 Open **CPU** to load a bytecode demonstration or paste raw hex. Use **Freeze** to preserve the arena and CPU state, **Step instruction** to execute one instruction, and **Tick** to advance one physics timestep. **Suspend CPU** releases AVM drive while allowing the arena to run. **Emergency stop** zeros motor commands in either simulation state. **Reset CPU** keeps live memory and **Reload program** restores the original bytes. [Bytecode demonstrations](docs/AVM-16-DEMOS.md)
 
+Open **ActASM** to write or open assembly source. Select a demo, choose **Assemble**, inspect its listing and entry address, and select **Load into CPU**. The CPU opens paused. Its **Source** view highlights the original line and shows when live RAM or the PC no longer matches an assembled instruction. The editor, last successful build and loaded program are tracked separately. Use **Open image** to load a CLI-exported AVMI file. [ActASM reference](docs/ACTASM.md) · [Phase 0.6 report](docs/PHASE-0.6-REPORT.md)
+
 ## Build, test, and edit
 
 ```powershell
@@ -40,7 +42,14 @@ Open **CPU** to load a bytecode demonstration or paste raw hex. Use **Freeze** t
 .\scripts\dev.cmd -Task Editor
 ```
 
-`Build` uses the NuGet packages bundled with Godot. `Test` runs the standalone contract and AVM checks plus the headless simulator suites. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
+`Build` uses the NuGet packages bundled with Godot. `Test` runs the standalone contract, AVM and ActASM checks plus the headless simulator suites. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
+
+Run the standalone toolchain with the .NET SDK.
+
+```powershell
+dotnet run --project tools/actasm/ActAsmCli.csproj -- assemble examples/actasm/arrays-and-variables.asm -o array.avm
+dotnet run --project tools/actasm/ActAsmCli.csproj -- disassemble array.avm --start 0x40
+```
 
 ## Project documents
 
