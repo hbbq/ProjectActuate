@@ -1,9 +1,8 @@
 namespace ProjectActuate;
 
 /// <summary>The controller-facing interface to the two virtual motor drivers.</summary>
-public interface IMotorHardware
+public interface IMotorHardware : IDriveCommands
 {
-    void SetMotorPowers(float left, float right);
 
     MotorState Left { get; }
     MotorState Right { get; }

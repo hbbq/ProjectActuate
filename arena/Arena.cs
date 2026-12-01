@@ -1,5 +1,6 @@
 using Godot;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ProjectActuate;
 
@@ -17,7 +18,15 @@ public partial class Arena : Node3D
     private Node3D _rightWheel = null!;
     private BoxShape3D _chassisShape = null!;
     private LaboratoryPanel _panel = null!;
-    private KeyboardDrive _keyboard = null!;
+    private IMotorHardware? _externalDrive;
+    private MotionRunner _firmware = null!;
+    private readonly Dictionary<string, int> _sensorRevisions = new(System.StringComparer.Ordinal);
+    private bool _keyboardReleaseRequired;
+    private Vector3 _firmwareStartPosition;
+    private Vector3 _firmwareStartHeading;
+    private Vector3 _lastFirmwareHeading;
+    private double _firmwareDisplacement;
+    private double _firmwareRotation;
     private PhysicsRayQueryParameters3D _groundProbe = null!;
     private Transform3D _robotSpawn;
     private Transform3D _crateSpawn;
@@ -30,7 +39,8 @@ public partial class Arena : Node3D
     private RangeRayOverlay _rangeOverlay = null!;
     private readonly Dictionary<string, SensorConfiguration> _pendingSensorChanges = new(System.StringComparer.Ordinal);
 
-    public IMotorHardware Motors => _drive;
+    public IMotorHardware Motors => _externalDrive ??= new ExternalDrive(this);
+    public MotionResult FirmwareResult => _firmware.Result;
     public IRobotSensors Sensors => _sensors;
     public IReadOnlyList<SensorConfiguration> SensorConfigurations => _sensors.Configurations;
     public WheelDiagnostics LeftDriveDiagnostics => _drive.LeftDiagnostics;
@@ -46,8 +56,15 @@ public partial class Arena : Node3D
         {
             if (_keyboardControlEnabled != value)
             {
-                _drive.SetMotorPowers(0f, 0f);
+                if (_firmware?.IsActive != true)
+                {
+                    _drive.SetMotorPowers(0f, 0f);
+                }
                 _keyboardControlEnabled = value;
+                if (!value)
+                {
+                    _keyboardReleaseRequired = false;
+                }
             }
         }
     }
@@ -62,12 +79,12 @@ public partial class Arena : Node3D
         _robotSpawn = _robot.GlobalTransform;
         _crateSpawn = _crate.GlobalTransform;
         _lastPosition = PlanarPosition(_robotSpawn.Origin);
-        _keyboard = new KeyboardDrive(Motors);
         _groundProbe = new PhysicsRayQueryParameters3D { CollisionMask = DriveSurfaceLayer };
 
         var sensorSources = new ArenaSensorSources(_robot, GetNode<StaticBody3D>("Floor"), Motors);
         _sensors = new SensorBank(ReferenceSensorConfiguration.Create(), sensorSources.ReadShaft,
             sensorSources.ReadLocalYawRate, sensorSources.ReadDistance, sensorSources.ReadContact);
+        _firmware = new MotionRunner(_drive, Sensors, ReadDriveProfile, ReadSensorInfo);
         _rangeOverlay = new RangeRayOverlay(_robot);
         _rangeOverlay.Update(SensorConfigurations);
 
@@ -77,6 +94,10 @@ public partial class Arena : Node3D
         _panel.SensorApplyRequested += RequestSensorConfiguration;
         _panel.SensorVisualizationChanged += _rangeOverlay.SetVisible;
         _panel.InitializeSensors(SensorConfigurations);
+        _panel.InitializeFirmware(GetFirmwareAvailability, Sensors);
+        _panel.FirmwareStartRequested += StartFirmwareFromPanel;
+        _panel.FirmwareCancelRequested += CancelFirmware;
+        _panel.FirmwareStopRequested += StopFirmware;
         ApplyChassisParameters();
         RefreshTelemetry();
     }
@@ -107,6 +128,61 @@ public partial class Arena : Node3D
         _pendingSensorChanges[configuration.Id] = configuration;
     }
 
+    public MotionAvailability GetFirmwareAvailability(MotionKind kind, string? sensorId = null) =>
+        _firmware.GetAvailability(kind, sensorId);
+
+    public bool TryStartFirmware(MotionRequest request, out string rejection)
+    {
+        UpdateFirmwareGroundTruth();
+        if (!_firmware.TryStart(request, _sensors.Time, out rejection))
+        {
+            return false;
+        }
+
+        if (request.Kind == MotionKind.Stop)
+        {
+            _keyboardReleaseRequired = KeyboardControlEnabled;
+        }
+        else
+        {
+            _firmwareStartPosition = _robot.GlobalPosition;
+            _firmwareStartHeading = _lastFirmwareHeading = -_robot.GlobalBasis.Z;
+            _firmwareDisplacement = 0d;
+            _firmwareRotation = 0d;
+        }
+        RefreshFirmwareTelemetry();
+        return true;
+    }
+
+    public void CancelFirmware()
+    {
+        if (!_firmware.IsActive)
+        {
+            return;
+        }
+
+        UpdateFirmwareGroundTruth();
+        _firmware.Cancel("Cancelled by operator.");
+        _keyboardReleaseRequired = KeyboardControlEnabled;
+        RefreshFirmwareTelemetry();
+    }
+
+    public void StopFirmware()
+    {
+        UpdateFirmwareGroundTruth();
+        _firmware.Stop();
+        _keyboardReleaseRequired = KeyboardControlEnabled;
+        RefreshFirmwareTelemetry();
+    }
+
+    private void StartFirmwareFromPanel(MotionRequest request)
+    {
+        if (!TryStartFirmware(request, out string rejection))
+        {
+            _panel.ShowFirmwareRejection(rejection);
+        }
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         ApplyPendingSensorConfiguration();
@@ -119,10 +195,8 @@ public partial class Arena : Node3D
         // Sample the shaft and chassis state from the same completed physics step.
         _sensors.Advance(delta);
 
-        if (KeyboardControlEnabled)
-        {
-            _keyboard.Update(_panel.IsEditingParameter);
-        }
+        UpdateFirmwareGroundTruth();
+        UpdateDriveControl();
 
         Vector3 position = _robot.GlobalPosition;
         Vector2 planarPosition = PlanarPosition(position);
@@ -155,6 +229,10 @@ public partial class Arena : Node3D
 
         ResetBody(_robot, _robotSpawn);
         ResetBody(_crate, _crateSpawn);
+        _firmware.Reset();
+        _keyboardReleaseRequired = KeyboardControlEnabled;
+        _firmwareDisplacement = 0d;
+        _firmwareRotation = 0d;
         _drive.Reset();
         _sensors.Reset();
         _leftWheel.Rotation = Vector3.Zero;
@@ -174,7 +252,13 @@ public partial class Arena : Node3D
 
         foreach (var configuration in _pendingSensorChanges.Values)
         {
+            if (SensorConfigurations.First(sensor => sensor.Id == configuration.Id) == configuration)
+            {
+                continue;
+            }
+
             _sensors.Configure(configuration);
+            _sensorRevisions[configuration.Id] = _sensorRevisions.GetValueOrDefault(configuration.Id) + 1;
         }
 
         _pendingSensorChanges.Clear();
@@ -203,6 +287,84 @@ public partial class Arena : Node3D
         _panel.UpdateTelemetry(Motors.Left, Motors.Right, LeftDriveDiagnostics, RightDriveDiagnostics,
             _robot.LinearVelocity, _robot.AngularVelocity.Y, Displacement, TravelledDistance);
         _panel.UpdateSensors(Sensors);
+        RefreshFirmwareTelemetry();
+    }
+
+    private void UpdateDriveControl()
+    {
+        bool editing = _panel.IsEditingParameter;
+        (float left, float right) = KeyboardDrive.Read(!KeyboardControlEnabled || editing);
+        bool hasKeyboardCommand = left != 0f || right != 0f;
+        if (_keyboardReleaseRequired && KeyboardControlEnabled && !editing && !hasKeyboardCommand)
+        {
+            _keyboardReleaseRequired = false;
+        }
+
+        if (_firmware.IsActive)
+        {
+            if (hasKeyboardCommand && !_keyboardReleaseRequired)
+            {
+                _firmware.Cancel("Manual keyboard override.");
+                _drive.SetMotorPowers(left, right);
+            }
+            else
+            {
+                _firmware.Update(_sensors.Time);
+            }
+        }
+        else if (KeyboardControlEnabled)
+        {
+            _drive.SetMotorPowers(_keyboardReleaseRequired ? 0f : left, _keyboardReleaseRequired ? 0f : right);
+        }
+    }
+
+    private MotionDriveProfile ReadDriveProfile() => new(
+        true, true, Parameters.WheelDiameter, 1d,
+        ArenaSensorSources.LeftEncoderId, ArenaSensorSources.RightEncoderId, "gyro.yaw");
+
+    private FirmwareSensorInfo? ReadSensorInfo(string id)
+    {
+        var config = SensorConfigurations.FirstOrDefault(sensor => sensor.Id == id && sensor.Enabled);
+        if (config is null)
+        {
+            return null;
+        }
+        int ticksPerRevolution = config is EncoderConfiguration encoder ? encoder.TicksPerRevolution : 0;
+        return new FirmwareSensorInfo(id, config.Kind, config.FrequencyHz, ticksPerRevolution,
+            _sensorRevisions.GetValueOrDefault(id));
+    }
+
+    private void UpdateFirmwareGroundTruth()
+    {
+        if (!_firmware.IsActive)
+        {
+            return;
+        }
+
+        Vector3 heading = -_robot.GlobalBasis.Z;
+        _firmwareRotation += _lastFirmwareHeading.SignedAngleTo(heading, Vector3.Up);
+        _firmwareDisplacement = (_robot.GlobalPosition - _firmwareStartPosition).Dot(_firmwareStartHeading);
+        _lastFirmwareHeading = heading;
+    }
+
+    private void RefreshFirmwareTelemetry()
+    {
+        string owner = _firmware.IsActive ? "Firmware" : KeyboardControlEnabled ? "Keyboard" : "External";
+        _panel.UpdateFirmware(_firmware.Result, owner, _firmwareDisplacement, _firmwareRotation);
+    }
+
+    private sealed class ExternalDrive(Arena arena) : IMotorHardware
+    {
+        public MotorState Left => arena._drive.Left;
+        public MotorState Right => arena._drive.Right;
+
+        public void SetMotorPowers(float left, float right)
+        {
+            if (arena._firmware?.IsActive != true)
+            {
+                arena._drive.SetMotorPowers(left, right);
+            }
+        }
     }
 
     private static Vector2 PlanarPosition(Vector3 position) => new(position.X, position.Z);

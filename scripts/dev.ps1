@@ -58,6 +58,7 @@ try {
             Invoke-SmokeScene PhysicsSmoke 60 'Physics smoke test passed.'
             Invoke-SmokeScene SensorSmoke 30 'Sensor smoke test passed.'
             Invoke-SmokeScene SensorSmoke 120 'Sensor smoke test passed.'
+            Invoke-SmokeScene FirmwareSmoke 60 'Firmware smoke test passed.'
         }
     }
 

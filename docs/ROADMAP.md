@@ -10,8 +10,12 @@ The arena gained two virtual motors, independent driver commands, and traction-l
 
 ## Phase 0.2 · Virtual sensors
 
-The reference robot has encoders, a yaw gyroscope, directional range sensors, and local bumpers. The Sensors tab provides independent settings and sampled readings for comparing the robot's observations with the simulation. [Phase 0.2 report](PHASE-0.2-REPORT.md)
+The reference robot has encoders, a yaw gyroscope, directional range sensors, and local bumpers. The owner accepted the sensor behavior and laboratory configuration controls after hands-on evaluation. [Phase 0.2 report](PHASE-0.2-REPORT.md)
 
-## Later experiments
+## Phase 0.3 · Firmware and motion operations
 
-Use owner feedback from the sensor laboratory to decide which small sensor-limited firmware experiment to try. Alternate controls and game objectives are still open directions.
+The laboratory runs individual timed, encoder-based, gyro-based, range-triggered, and contact-triggered operations. Firmware uses robot-facing interfaces and simulation time. Operator cancellation and keyboard override share a single drive owner. [Phase 0.3 report](PHASE-0.3-REPORT.md)
+
+## Future directions
+
+Use the laboratory observations to refine the portable robot contract and choose the next behavior experiment. The long-term program path is ActScript or game-generated input through a compiler and assembler to shared AVM bytecode for the simulator and AVM Embedded. Debugging tools, ESP32 support, advanced robot behaviors and game modes remain future work. [Vision](VISION.md)

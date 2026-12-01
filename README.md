@@ -26,6 +26,8 @@ The laboratory on the right shows virtual motor readings, wheel diagnostics, and
 
 Open **Sensors** to inspect both shaft encoders, the yaw gyro, and the front and rear range sensors and bumpers. Select a sensor to edit it. Apply the sensor settings to use them on the next physics tick while keeping the current drive run. Toggle the developer range rays to inspect the two mounts and their configured range. The robot-facing interface lists only enabled sensors. [Phase 0.2 experiments](docs/PHASE-0.2-REPORT.md#try-in-the-laboratory)
 
+Open **Firmware** to select a single operation, set its arguments, and check its required hardware. Start the operation and watch its status, estimate, and chassis comparison. A driving key takes back control. **Cancel** ends the current operation, and **Stop** commands zero motor power. [Phase 0.3 experiments](docs/PHASE-0.3-REPORT.md#try-in-the-laboratory)
+
 ## Build, test, and edit
 
 ```powershell
@@ -34,13 +36,14 @@ Open **Sensors** to inspect both shaft encoders, the yaw gyro, and the front and
 .\scripts\dev.cmd -Task Editor
 ```
 
-`Build` uses the NuGet packages bundled with Godot. `Test` runs the differential-drive and sensor suites headlessly. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
+`Build` uses the NuGet packages bundled with Godot. `Test` runs the differential-drive, sensor, and firmware suites headlessly. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
 
 ## Project documents
 
 - Project intent and open design questions. [Vision](docs/VISION.md)
 - Layer responsibilities and sensor isolation. [Architecture](docs/ARCHITECTURE.md)
 - Completed phases and directions for later experiments. [Roadmap](docs/ROADMAP.md)
+- Firmware operations, ownership, experiments, and verification results. [Phase 0.3 report](docs/PHASE-0.3-REPORT.md)
 - Sensor interface, settings, experiments, and verification results. [Phase 0.2 report](docs/PHASE-0.2-REPORT.md)
 - Motor and traction model, parameter presets, and verification results. [Phase 0.1 report](docs/PHASE-0.1-REPORT.md)
 - Machine inventory and initial technology evaluation. [Phase 0.0 report](docs/PHASE-0.0-REPORT.md)

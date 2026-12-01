@@ -3,14 +3,13 @@ using System;
 
 namespace ProjectActuate;
 
-internal sealed class KeyboardDrive(IMotorHardware motors)
+internal static class KeyboardDrive
 {
-    public void Update(bool editingParameter)
+    internal static (float Left, float Right) Read(bool editingParameter)
     {
         if (editingParameter)
         {
-            motors.SetMotorPowers(0f, 0f);
-            return;
+            return (0f, 0f);
         }
 
         float throttle = Input.GetAxis("drive_reverse", "drive_forward");
@@ -18,6 +17,6 @@ internal sealed class KeyboardDrive(IMotorHardware motors)
         float left = throttle - steerLeft;
         float right = throttle + steerLeft;
         float scale = Math.Max(1f, Math.Max(Math.Abs(left), Math.Abs(right)));
-        motors.SetMotorPowers(left / scale, right / scale);
+        return (left / scale, right / scale);
     }
 }

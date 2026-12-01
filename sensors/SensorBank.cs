@@ -42,6 +42,8 @@ internal sealed class SensorBank : IRobotSensors
         RefreshCatalog();
     }
 
+    internal double Time => _time;
+
     public IReadOnlyList<SensorDescriptor> AvailableSensors { get; private set; } = Array.Empty<SensorDescriptor>();
 
     internal IReadOnlyList<SensorConfiguration> Configurations { get; private set; } = Array.Empty<SensorConfiguration>();

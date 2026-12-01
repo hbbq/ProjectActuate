@@ -93,6 +93,7 @@ public partial class LaboratoryPanel : PanelContainer
         tabs.AddChild(contents);
         BuildDrivePage(contents);
         BuildSensorPage(tabs);
+        BuildFirmwarePage(tabs);
     }
 
     private void BuildDrivePage(VBoxContainer contents)
