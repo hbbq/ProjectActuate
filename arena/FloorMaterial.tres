@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[sub_resource type="Shader" id="Shader_grid"]
+code = "shader_type spatial;
+
+uniform vec4 floor_color : source_color = vec4(0.37, 0.45, 0.52, 1.0);
+uniform vec4 grid_color : source_color = vec4(0.28, 0.36, 0.43, 1.0);
+varying vec2 world_xz;
+
+void vertex() {
+	world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+
+void fragment() {
+	vec2 distance_to_line = abs(fract(world_xz + 0.5) - 0.5);
+	vec2 pixel_width = max(fwidth(world_xz), vec2(0.0001));
+	vec2 mask = 1.0 - smoothstep(vec2(0.013), vec2(0.013) + pixel_width, distance_to_line);
+	float grid = max(mask.x, mask.y) * step(0.75, dot(NORMAL, mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)));
+	ALBEDO = mix(floor_color.rgb, grid_color.rgb, grid);
+	ROUGHNESS = 0.92;
+}
+"
+
+[resource]
+shader = SubResource("Shader_grid")

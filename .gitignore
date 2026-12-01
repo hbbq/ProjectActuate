@@ -1,0 +1,16 @@
+# Godot editor and project build output
+/.godot/
+/.mono/
+/bin/
+/obj/
+
+# Portable tools and local NuGet cache
+/.tools/
+
+# Editor and OS files
+/.vs/
+/.vscode/
+*.user
+Thumbs.db
+.DS_Store
+

@@ -1,0 +1,276 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Script" path="res://arena/Arena.cs" id="1_arena"]
+[ext_resource type="Material" path="res://arena/FloorMaterial.tres" id="2_floor"]
+
+[sub_resource type="Environment" id="Environment_arena"]
+background_mode = 1
+background_color = Color(0.049, 0.069, 0.095, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.74, 0.82, 1, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_floor"]
+friction = 0.35
+
+[sub_resource type="BoxShape3D" id="BoxShape_floor"]
+size = Vector3(19.2, 0.3, 15.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+material = ExtResource("2_floor")
+size = Vector3(19.2, 0.3, 15.2)
+
+[sub_resource type="StandardMaterial3D" id="Material_walls"]
+albedo_color = Color(0.2, 0.29, 0.38, 1)
+roughness = 0.8
+
+[sub_resource type="BoxShape3D" id="BoxShape_end_wall"]
+size = Vector3(18.4, 0.6, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_end_wall"]
+material = SubResource("Material_walls")
+size = Vector3(18.4, 0.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape_side_wall"]
+size = Vector3(0.4, 0.6, 13.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_side_wall"]
+material = SubResource("Material_walls")
+size = Vector3(0.4, 0.6, 13.6)
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_robot"]
+friction = 0.0
+
+[sub_resource type="BoxShape3D" id="BoxShape_robot"]
+resource_local_to_scene = true
+size = Vector3(1.16, 0.7, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="Material_robot"]
+albedo_color = Color(0.12, 0.76, 0.76, 1)
+roughness = 0.55
+
+[sub_resource type="BoxMesh" id="BoxMesh_robot"]
+material = SubResource("Material_robot")
+size = Vector3(0.72, 0.56, 1.35)
+
+[sub_resource type="StandardMaterial3D" id="Material_tread"]
+albedo_color = Color(0.047, 0.083, 0.105, 1)
+roughness = 0.94
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tire"]
+material = SubResource("Material_tread")
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.16
+radial_segments = 24
+rings = 0
+
+[sub_resource type="StandardMaterial3D" id="Material_wheel_marker"]
+albedo_color = Color(0.52, 0.67, 0.77, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_wheel_marker"]
+material = SubResource("Material_wheel_marker")
+size = Vector3(0.145, 0.045, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="Material_nose"]
+albedo_color = Color(0.79, 1, 0.95, 1)
+roughness = 0.65
+emission_enabled = true
+emission = Color(0.17, 0.5, 0.43, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="BoxMesh" id="BoxMesh_nose"]
+material = SubResource("Material_nose")
+size = Vector3(0.7, 0.13, 0.31)
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_crate"]
+friction = 0.24
+
+[sub_resource type="BoxShape3D" id="BoxShape_crate"]
+size = Vector3(0.95, 0.9, 0.95)
+
+[sub_resource type="StandardMaterial3D" id="Material_crate"]
+albedo_color = Color(0.96, 0.53, 0.15, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate"]
+material = SubResource("Material_crate")
+size = Vector3(0.95, 0.9, 0.95)
+
+[sub_resource type="BoxMesh" id="BoxMesh_crate_band"]
+material = SubResource("Material_tread")
+size = Vector3(0.13, 0.904, 0.952)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_controls"]
+content_margin_left = 22.0
+content_margin_top = 9.0
+content_margin_right = 22.0
+content_margin_bottom = 9.0
+bg_color = Color(0.08, 0.119, 0.17, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.33, 0.43, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[node name="Arena" type="Node3D"]
+script = ExtResource("1_arena")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_arena")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.94, -0.57, 0)
+light_energy = 1.1
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 15, 12)
+rotation = Vector3(-0.9, 0, 0)
+projection = 1
+current = true
+size = 18.2
+h_offset = 4.0
+
+[node name="Floor" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.15, 0)
+collision_layer = 3
+physics_material_override = SubResource("PhysicsMaterial_floor")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("BoxShape_floor")
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("BoxMesh_floor")
+
+[node name="NorthWall" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.3, -7)
+
+[node name="Collision" type="CollisionShape3D" parent="NorthWall"]
+shape = SubResource("BoxShape_end_wall")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthWall"]
+mesh = SubResource("BoxMesh_end_wall")
+
+[node name="SouthWall" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.3, 7)
+
+[node name="Collision" type="CollisionShape3D" parent="SouthWall"]
+shape = SubResource("BoxShape_end_wall")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthWall"]
+mesh = SubResource("BoxMesh_end_wall")
+
+[node name="WestWall" type="StaticBody3D" parent="."]
+position = Vector3(-9, 0.3, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="WestWall"]
+shape = SubResource("BoxShape_side_wall")
+
+[node name="Mesh" type="MeshInstance3D" parent="WestWall"]
+mesh = SubResource("BoxMesh_side_wall")
+
+[node name="EastWall" type="StaticBody3D" parent="."]
+position = Vector3(9, 0.3, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="EastWall"]
+shape = SubResource("BoxShape_side_wall")
+
+[node name="Mesh" type="MeshInstance3D" parent="EastWall"]
+mesh = SubResource("BoxMesh_side_wall")
+
+[node name="Robot" type="RigidBody3D" parent="."]
+position = Vector3(0, 0.36, 4)
+axis_lock_angular_x = true
+axis_lock_angular_z = true
+mass = 2.8
+physics_material_override = SubResource("PhysicsMaterial_robot")
+linear_damp = 0.05
+angular_damp = 0.12
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 8
+
+[node name="Collision" type="CollisionShape3D" parent="Robot"]
+shape = SubResource("BoxShape_robot")
+
+[node name="Chassis" type="MeshInstance3D" parent="Robot"]
+mesh = SubResource("BoxMesh_robot")
+
+[node name="LeftWheel" type="Node3D" parent="Robot"]
+position = Vector3(-0.5, -0.17, 0)
+scale = Vector3(1, 0.36, 0.36)
+
+[node name="Tire" type="MeshInstance3D" parent="Robot/LeftWheel"]
+rotation = Vector3(0, 0, 1.5707963)
+mesh = SubResource("CylinderMesh_tire")
+
+[node name="RotationMark" type="MeshInstance3D" parent="Robot/LeftWheel"]
+position = Vector3(0, 0.49, 0)
+mesh = SubResource("BoxMesh_wheel_marker")
+
+[node name="RightWheel" type="Node3D" parent="Robot"]
+position = Vector3(0.5, -0.17, 0)
+scale = Vector3(1, 0.36, 0.36)
+
+[node name="Tire" type="MeshInstance3D" parent="Robot/RightWheel"]
+rotation = Vector3(0, 0, 1.5707963)
+mesh = SubResource("CylinderMesh_tire")
+
+[node name="RotationMark" type="MeshInstance3D" parent="Robot/RightWheel"]
+position = Vector3(0, 0.49, 0)
+mesh = SubResource("BoxMesh_wheel_marker")
+
+[node name="Nose" type="MeshInstance3D" parent="Robot"]
+position = Vector3(0, 0.28, -0.53)
+mesh = SubResource("BoxMesh_nose")
+
+[node name="Crate" type="RigidBody3D" parent="."]
+position = Vector3(0, 0.46, 0)
+mass = 1.2
+physics_material_override = SubResource("PhysicsMaterial_crate")
+linear_damp = 0.35
+angular_damp = 0.5
+
+[node name="Collision" type="CollisionShape3D" parent="Crate"]
+shape = SubResource("BoxShape_crate")
+
+[node name="Box" type="MeshInstance3D" parent="Crate"]
+mesh = SubResource("BoxMesh_crate")
+
+[node name="LeftBand" type="MeshInstance3D" parent="Crate"]
+position = Vector3(-0.3, 0, 0)
+mesh = SubResource("BoxMesh_crate_band")
+
+[node name="RightBand" type="MeshInstance3D" parent="Crate"]
+position = Vector3(0.3, 0, 0)
+mesh = SubResource("BoxMesh_crate_band")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Controls" type="PanelContainer" parent="HUD"]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -458.0
+offset_top = -64.0
+offset_right = 106.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_controls")
+
+[node name="Keys" type="Label" parent="HUD/Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Drive   W / S or ↑ / ↓        Turn   A / D or ← / →        Reset   R"
+horizontal_alignment = 1
+vertical_alignment = 1
