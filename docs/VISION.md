@@ -18,4 +18,18 @@ Working names are **ActScript** for the high-level language, **ActASM** for asse
 
 Games could generate programs from cards, visual blocks, scripts, or other interfaces. Keyboard control and external AI may drive a compatible robot contract directly. Game modes may eventually vary processor program and data memory, instruction budget, capabilities, parallel resources, reliability, and fault tolerance. Simulated faults could affect virtual registers, memory, sensors, power, and communication. Those faults must stay within the simulation's own data and never affect host memory integrity.
 
-The instruction set, binary format, numeric model, language syntax, processor configuration, and runtime strategy are open design questions.
+AVM-16 ISA 1.0 supplies the first executable core and raw byte encoding. Binary container format, high-level numeric and type systems, language syntax, advanced processor profiles, and embedded runtime strategy remain open. [ISA 1.0](AVM-16-ISA.md)
+
+## Processor research
+
+The owner selected a byte-addressed, 16-bit register architecture with variable-length instructions for AVM-16. MOS 6502, Zilog Z80, AVR, Core War and Redcode, embedded virtual machines, and fault-tolerant computing remain possible references for later extensions. Future instruction-set changes should preserve the portability of compatible bytecode.
+
+A future generic processor and fault model could support simulated memory bit flips, register corruption, conditional opcode replacement such as JE becoming JNE, program counter reset or byte displacement, and clock throttling. Memory protection, watchdogs, recovery, redundant execution, and defensive techniques such as NOP sequences are possible responses or experiments. All effects stay within virtual processor state. The portable compiled program format must eventually run in the simulator and the embedded runtime.
+
+## Toolchain principles
+
+In ActASM, ordinary assembly instructions should correspond one-to-one with machine instructions. The assembler resolves directives, labels and constants and can emit an optional source-address map. A debugger reads current bytes so it can work without source and can show original source alongside live disassembly when a mapping is available.
+
+ActScript should produce AVM code via the assembler or the same encoding mechanism. The high-level compiler validates types, units, hardware and firmware capabilities and the target processor's resources.
+
+Robot definitions live outside program source. ProjectActuate should generate the definition from the actual virtual robot configuration and expose it to players as read-only. Physical ESP32 developers may maintain their definitions manually. Platform-specific mappings connect logical component numbers to devices. The simulator and embedded runtime should execute the same bytecode format locally. [Roadmap](ROADMAP.md)

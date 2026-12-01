@@ -1,0 +1,595 @@
+{
+  "schemaVersion": 1,
+  "description": "AVM portable bytecode and expected state. Addresses and numeric values are decimal except the hexadecimal program bytes. Unspecified registers and RAM start at zero. Default RAM is 256 bytes. Default entry is zero. Final state checks listed registers and RAM bytes; flags are a bit mask Z=1 C=2 N=4 V=8.",
+  "busFixtures": {"recording":"Read returns 0x4567 and sets status 3. Write returns status 4. SYS writes its service to R0, 0x6543 to R6, and 0x55 to R7. Calls are recorded in order.","throwing":"Callbacks record their call and throw. SYS first changes its scratch R0, R6, and R7. A throwing callback traps as HostError and must not change CPU state."},
+  "vectors": [
+    {
+      "name": "unsigned add carry",
+      "programHex": "20 00 01 01",
+      "initialRegisters": {"0":65535,"1":1},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":3,"registers":{"0":0,"1":1}}
+    },
+    {
+      "name": "signed add overflow",
+      "programHex": "20 00 01 01",
+      "initialRegisters": {"0":32767,"1":1},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":12,"registers":{"0":32768,"1":1}}
+    },
+    {
+      "name": "negative add plus negative add wraps",
+      "programHex": "20 00 01 01",
+      "initialRegisters": {"0":32768,"1":32768},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":11,"registers":{"0":0,"1":32768}}
+    },
+    {
+      "name": "subtract borrow",
+      "programHex": "22 00 01 01",
+      "initialRegisters": {"0":0,"1":1},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":4,"registers":{"0":65535,"1":1}}
+    },
+    {
+      "name": "subtract equal, no borrow",
+      "programHex": "22 00 01 01",
+      "initialRegisters": {"0":3,"1":3},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":3,"registers":{"0":0,"1":3}}
+    },
+    {
+      "name": "signed subtract overflow",
+      "programHex": "22 00 01 01",
+      "initialRegisters": {"0":32768,"1":1},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":10,"registers":{"0":32767,"1":1}}
+    },
+    {
+      "name": "unsigned multiply overflow",
+      "programHex": "24 00 01 01",
+      "initialRegisters": {"0":65535,"1":2},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":6,"registers":{"0":65534,"1":2}}
+    },
+    {
+      "name": "signed multiply overflow",
+      "programHex": "24 00 01 01",
+      "initialRegisters": {"0":16384,"1":2},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":12,"registers":{"0":32768,"1":2}}
+    },
+    {
+      "name": "unsigned division",
+      "programHex": "25 00 01 01",
+      "initialRegisters": {"0":65535,"1":2},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":0,"registers":{"0":32767,"1":2}}
+    },
+    {
+      "name": "unsigned remainder",
+      "programHex": "26 00 01 01",
+      "initialRegisters": {"0":65535,"1":2},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":0,"registers":{"0":1,"1":2}}
+    },
+    {
+      "name": "negative signed quotient",
+      "programHex": "2A 00 01 01",
+      "initialRegisters": {"0":65529,"1":3},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":4,"registers":{"0":65534,"1":3}}
+    },
+    {
+      "name": "negative signed remainder",
+      "programHex": "2B 00 01 01",
+      "initialRegisters": {"0":65529,"1":3},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":4,"registers":{"0":65535,"1":3}}
+    },
+    {
+      "name": "signed division overflow wraps",
+      "programHex": "2A 00 01 01",
+      "initialRegisters": {"0":32768,"1":65535},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":12,"registers":{"0":32768,"1":65535}}
+    },
+    {
+      "name": "signed remainder with unrepresentable quotient",
+      "programHex": "2B 00 01 01",
+      "initialRegisters": {"0":32768,"1":65535},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":4,"flags":1,"registers":{"0":0,"1":65535}}
+    },
+    {
+      "name": "and zero",
+      "programHex": "30 00 01 01",
+      "initialRegisters": {"0":43690,"1":21845},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":1,"registers":{"0":0,"1":21845}}
+    },
+    {
+      "name": "or negative",
+      "programHex": "31 00 01 01",
+      "initialRegisters": {"0":32768,"1":85},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":4,"registers":{"0":32853,"1":85}}
+    },
+    {
+      "name": "xor distinct",
+      "programHex": "32 00 01 01",
+      "initialRegisters": {"0":65535,"1":65531},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":0,"registers":{"0":4,"1":65531}}
+    },
+    {
+      "name": "left shift reports outgoing bit",
+      "programHex": "33 00 01 01",
+      "initialRegisters": {"0":32769,"1":1},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":2,"registers":{"0":2,"1":1}}
+    },
+    {
+      "name": "right logical shift discards sign",
+      "programHex": "34 00 01 01",
+      "initialRegisters": {"0":32769,"1":1},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":2,"registers":{"0":16384,"1":1}}
+    },
+    {
+      "name": "right arithmetic shift sign extends",
+      "programHex": "35 00 01 01",
+      "initialRegisters": {"0":32769,"1":1},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":6,"registers":{"0":49152,"1":1}}
+    },
+    {
+      "name": "shift count uses low four bits",
+      "programHex": "33 00 01 01",
+      "initialRegisters": {"0":1,"1":17},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":0,"registers":{"0":2,"1":17}}
+    },
+    {
+      "name": "compare leaves minuend intact",
+      "programHex": "37 00 01 01",
+      "initialRegisters": {"0":1,"1":3},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":4,"registers":{"0":1,"1":3}}
+    },
+    {
+      "name": "test leaves bits intact",
+      "programHex": "38 00 01 01",
+      "initialRegisters": {"0":4660,"1":16384},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":1,"registers":{"0":4660,"1":16384}}
+    },
+    {
+      "name": "increment ordinary",
+      "programHex": "27 00 01",
+      "initialRegisters": {"0":36},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":0,"registers":{"0":37}}
+    },
+    {
+      "name": "decrement ordinary",
+      "programHex": "28 00 01",
+      "initialRegisters": {"0":37},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":2,"registers":{"0":36}}
+    },
+    {
+      "name": "negate ordinary",
+      "programHex": "29 00 01",
+      "initialRegisters": {"0":3},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":4,"registers":{"0":65533}}
+    },
+    {
+      "name": "bitwise not",
+      "programHex": "36 00 01",
+      "initialRegisters": {"0":1},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":4,"registers":{"0":65534}}
+    },
+    {
+      "name": "add with carry set",
+      "programHex": "37 06 05 21 00 01 01",
+      "initialRegisters": {"0":4,"1":5,"5":7,"6":7},
+      "expected": {"status":"Halted","pc":7,"instructions":3,"cycles":3,"flags":0,"registers":{"0":10,"1":5}}
+    },
+    {
+      "name": "subtract with no incoming borrow",
+      "programHex": "37 06 05 23 00 01 01",
+      "initialRegisters": {"0":4,"1":2,"5":7,"6":7},
+      "expected": {"status":"Halted","pc":7,"instructions":3,"cycles":3,"flags":2,"registers":{"0":2,"1":2}}
+    },
+    {
+      "name": "zero effective shift preserves flags",
+      "programHex": "37 06 05 33 00 01 01",
+      "initialRegisters": {"0":32769,"1":32,"5":7,"6":7},
+      "expected": {"status":"Halted","pc":7,"instructions":3,"cycles":3,"flags":3,"registers":{"0":32769,"1":32}}
+    },
+    {
+      "name": "subtract with incoming borrow",
+      "programHex": "37 06 05 23 00 01 01",
+      "initialRegisters": {"0":4,"1":2,"5":7,"6":6},
+      "expected": {"status":"Halted","pc":7,"instructions":3,"cycles":3,"flags":2,"registers":{"0":1,"1":2}}
+    },
+    {
+      "name": "moves preserve all existing flags",
+      "programHex": "20 06 05 11 02 34 12 10 03 02 00 01",
+      "initialRegisters": {"5":32768,"6":32768},
+      "expected": {"status":"Halted","pc":12,"instructions":5,"cycles":5,"flags":11,"registers":{"2":4660,"3":4660,"6":0}}
+    },
+    {
+      "name": "all memory transfers, endian and zero extension",
+      "programHex": "14 00 01 15 02 01 12 03 00 13 04 02 16 05 80 00 17 06 82 00 18 01 84 00 19 01 86 00 01",
+      "initialRegisters": {"0":128,"1":43981,"2":130},
+      "initialMemory": {"129":119,"133":136},
+      "expected": {"status":"Halted","pc":29,"instructions":9,"cycles":17,"flags":0,"registers":{"3":205,"4":43981,"5":205,"6":43981},"memory":{"128":205,"129":119,"130":205,"131":171,"132":205,"133":136,"134":205,"135":171}}
+    },
+    {
+      "name": "unaligned word transfers are little endian",
+      "programHex": "15 00 01 13 02 00 01",
+      "initialRegisters": {"0":129,"1":4660},
+      "expected": {"status":"Halted","pc":7,"instructions":3,"cycles":5,"flags":0,"registers":{"2":4660},"memory":{"129":52,"130":18}}
+    },
+    {
+      "name": "zero taken",
+      "programHex": "37 06 05 41 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":5},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":3,"registers":{"0":23246}}
+    },
+    {
+      "name": "zero untaken",
+      "programHex": "37 06 05 41 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":2,"registers":{"0":57005}}
+    },
+    {
+      "name": "nonzero taken",
+      "programHex": "37 06 05 42 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":2,"registers":{"0":23246}}
+    },
+    {
+      "name": "nonzero untaken",
+      "programHex": "37 06 05 42 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":5},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":3,"registers":{"0":57005}}
+    },
+    {
+      "name": "carry taken",
+      "programHex": "37 06 05 43 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":2,"registers":{"0":23246}}
+    },
+    {
+      "name": "carry untaken",
+      "programHex": "37 06 05 43 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":3,"6":1},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":4,"registers":{"0":57005}}
+    },
+    {
+      "name": "no carry taken",
+      "programHex": "37 06 05 44 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":3,"6":1},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":4,"registers":{"0":23246}}
+    },
+    {
+      "name": "no carry untaken",
+      "programHex": "37 06 05 44 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":2,"registers":{"0":57005}}
+    },
+    {
+      "name": "negative taken",
+      "programHex": "37 06 05 45 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":3,"6":1},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":4,"registers":{"0":23246}}
+    },
+    {
+      "name": "negative untaken",
+      "programHex": "37 06 05 45 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":2,"registers":{"0":57005}}
+    },
+    {
+      "name": "nonnegative taken",
+      "programHex": "37 06 05 46 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":2,"registers":{"0":23246}}
+    },
+    {
+      "name": "nonnegative untaken",
+      "programHex": "37 06 05 46 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":3,"6":1},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":4,"registers":{"0":57005}}
+    },
+    {
+      "name": "overflow taken",
+      "programHex": "20 06 05 47 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":1,"6":32767},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":12,"registers":{"0":23246}}
+    },
+    {
+      "name": "overflow untaken",
+      "programHex": "37 06 05 47 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":2,"registers":{"0":57005}}
+    },
+    {
+      "name": "no overflow taken",
+      "programHex": "37 06 05 48 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":2,"registers":{"0":23246}}
+    },
+    {
+      "name": "no overflow untaken",
+      "programHex": "20 06 05 48 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":1,"6":32767},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":12,"registers":{"0":57005}}
+    },
+    {
+      "name": "unsigned below/equal taken",
+      "programHex": "37 06 05 49 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":5},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":3,"registers":{"0":23246}}
+    },
+    {
+      "name": "unsigned below/equal untaken",
+      "programHex": "37 06 05 49 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":2,"registers":{"0":57005}}
+    },
+    {
+      "name": "unsigned above taken",
+      "programHex": "37 06 05 4A 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":2,"registers":{"0":23246}}
+    },
+    {
+      "name": "unsigned above untaken",
+      "programHex": "37 06 05 4A 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":5},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":3,"registers":{"0":57005}}
+    },
+    {
+      "name": "signed less taken",
+      "programHex": "37 06 05 4B 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":1,"6":32768},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":10,"registers":{"0":23246}}
+    },
+    {
+      "name": "signed less untaken",
+      "programHex": "37 06 05 4B 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":2,"registers":{"0":57005}}
+    },
+    {
+      "name": "signed less/equal taken",
+      "programHex": "37 06 05 4C 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":5},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":3,"registers":{"0":23246}}
+    },
+    {
+      "name": "signed less/equal untaken",
+      "programHex": "37 06 05 4C 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":2,"registers":{"0":57005}}
+    },
+    {
+      "name": "signed greater taken",
+      "programHex": "37 06 05 4D 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":9},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":2,"registers":{"0":23246}}
+    },
+    {
+      "name": "signed greater untaken",
+      "programHex": "37 06 05 4D 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":5},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":3,"registers":{"0":57005}}
+    },
+    {
+      "name": "signed greater/equal taken",
+      "programHex": "37 06 05 4E 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":5,"6":5},
+      "expected": {"status":"Halted","pc":11,"instructions":3,"cycles":3,"flags":3,"registers":{"0":23246}}
+    },
+    {
+      "name": "signed greater/equal untaken",
+      "programHex": "37 06 05 4E 0A 00 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"5":1,"6":32768},
+      "expected": {"status":"Halted","pc":11,"instructions":4,"cycles":4,"flags":10,"registers":{"0":57005}}
+    },
+    {
+      "name": "branch in counter loop",
+      "programHex": "20 00 02 37 00 01 42 00 00 01",
+      "initialRegisters": {"1":7,"2":1},
+      "expected": {"status":"Halted","pc":10,"instructions":22,"cycles":22,"flags":3,"registers":{"0":7,"1":7,"2":1}}
+    },
+    {
+      "name": "register-indirect jump",
+      "programHex": "4F 01 11 00 AD DE 01",
+      "initialRegisters": {"0":23246,"1":6},
+      "expected": {"status":"Halted","pc":7,"instructions":2,"cycles":2,"flags":0,"registers":{"0":23246}}
+    },
+    {
+      "name": "untaken branch ignores out-of-RAM destination",
+      "programHex": "41 00 01 01",
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":2,"flags":0,"registers":{}}
+    },
+    {
+      "name": "push and pop LIFO, stack grows down",
+      "programHex": "50 00 50 01 51 02 51 03 01",
+      "initialRegisters": {"0":4660,"1":43981},
+      "expected": {"status":"Halted","pc":9,"instructions":5,"cycles":9,"flags":0,"registers":{"2":43981,"3":4660},"sp":254,"memory":{"250":205,"251":171,"252":52,"253":18}}
+    },
+    {
+      "name": "nested CALL and RET",
+      "programHex": "52 04 00 01 11 00 34 12 52 0C 00 53 27 00 53",
+      "expected": {"status":"Halted","pc":4,"instructions":7,"cycles":11,"flags":0,"registers":{"0":4661},"sp":254,"memory":{"250":11,"251":0,"252":3,"253":0}}
+    },
+    {
+      "name": "store patches upcoming executable byte",
+      "programHex": "11 00 01 00 18 00 08 00 00 01",
+      "expected": {"status":"Halted","pc":9,"instructions":3,"cycles":4,"flags":0,"registers":{"0":1},"memory":{"8":1},"decoded":{"8":"HALT"}}
+    },
+    {
+      "name": "full-width PC wraps after final byte",
+      "programHex": "40 FF FF",
+      "memorySize": 65536,
+      "steps": 2,
+      "initialMemory": {"65535":0},
+      "expected": {"status":"Paused","pc":0,"instructions":2,"cycles":2,"flags":0,"registers":{}}
+    },
+    {
+      "name": "ordinary sequential PC beyond installed RAM faults",
+      "programHex": "40 FF 00",
+      "initialMemory": {"255":0},
+      "expected": {"status":"Faulted","fault":"InstructionOutOfRange","pc":256,"instructions":2,"cycles":2,"flags":0,"registers":{}}
+    },
+    {
+      "name": "multi-byte instruction truncated at end of RAM",
+      "programHex": "40 FF 00",
+      "initialMemory": {"255":17},
+      "expected": {"status":"Faulted","fault":"TruncatedInstruction","pc":255,"instructions":1,"cycles":1,"flags":0,"registers":{}}
+    },
+    {
+      "name": "unknown opcode faults",
+      "programHex": "FF",
+      "expected": {"status":"Faulted","fault":"InvalidOpcode","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{}}
+    },
+    {
+      "name": "invalid register faults without destination write",
+      "programHex": "10 00 08",
+      "initialRegisters": {"0":23246},
+      "expected": {"status":"Faulted","fault":"InvalidRegister","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":23246}}
+    },
+    {
+      "name": "byte read outside installed RAM",
+      "programHex": "16 00 00 01",
+      "initialRegisters": {"0":23246},
+      "expected": {"status":"Faulted","fault":"MemoryOutOfRange","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":23246}}
+    },
+    {
+      "name": "word read never wraps or partially reads",
+      "programHex": "13 00 01",
+      "memorySize": 65536,
+      "initialRegisters": {"0":23246,"1":65535},
+      "initialMemory": {"65535":119},
+      "expected": {"status":"Faulted","fault":"MemoryOutOfRange","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":23246,"1":65535}}
+    },
+    {
+      "name": "word store outside RAM is atomic",
+      "programHex": "19 00 FF 00",
+      "initialRegisters": {"0":43981},
+      "initialMemory": {"255":119},
+      "expected": {"status":"Faulted","fault":"MemoryOutOfRange","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":43981},"memory":{"255":119}}
+    },
+    {
+      "name": "taken jump outside installed RAM faults",
+      "programHex": "40 00 01",
+      "expected": {"status":"Faulted","fault":"JumpOutOfRange","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{}}
+    },
+    {
+      "name": "call target fault cannot push a return address",
+      "programHex": "52 00 01",
+      "initialMemory": {"252":119},
+      "expected": {"status":"Faulted","fault":"JumpOutOfRange","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{},"sp":254,"memory":{"252":119}}
+    },
+    {
+      "name": "return target fault cannot pop SP",
+      "programHex": "53",
+      "initialSp": 252,
+      "initialMemory": {"252":0,"253":1},
+      "expected": {"status":"Faulted","fault":"JumpOutOfRange","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{},"sp":252,"memory":{"252":0,"253":1}}
+    },
+    {
+      "name": "push at zero SP overflows",
+      "programHex": "50 00",
+      "initialSp": 0,
+      "initialRegisters": {"0":8738},
+      "expected": {"status":"Faulted","fault":"StackOverflow","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":8738},"sp":0}
+    },
+    {
+      "name": "pop underflow keeps SP and destination",
+      "programHex": "51 00",
+      "initialRegisters": {"0":23246},
+      "expected": {"status":"Faulted","fault":"StackUnderflow","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":23246},"sp":254}
+    },
+    {
+      "name": "DIV by zero preserves prior flags and operand",
+      "programHex": "37 06 05 25 00 01",
+      "initialRegisters": {"0":32768,"5":5,"6":5},
+      "expected": {"status":"Faulted","fault":"DivisionByZero","pc":3,"instructions":1,"cycles":1,"flags":3,"registers":{"0":32768,"1":0}}
+    },
+    {
+      "name": "MOD by zero preserves prior flags and operand",
+      "programHex": "37 06 05 26 00 01",
+      "initialRegisters": {"0":32768,"5":5,"6":5},
+      "expected": {"status":"Faulted","fault":"DivisionByZero","pc":3,"instructions":1,"cycles":1,"flags":3,"registers":{"0":32768,"1":0}}
+    },
+    {
+      "name": "SDIV by zero preserves prior flags and operand",
+      "programHex": "37 06 05 2A 00 01",
+      "initialRegisters": {"0":32768,"5":5,"6":5},
+      "expected": {"status":"Faulted","fault":"DivisionByZero","pc":3,"instructions":1,"cycles":1,"flags":3,"registers":{"0":32768,"1":0}}
+    },
+    {
+      "name": "SMOD by zero preserves prior flags and operand",
+      "programHex": "37 06 05 2B 00 01",
+      "initialRegisters": {"0":32768,"5":5,"6":5},
+      "expected": {"status":"Faulted","fault":"DivisionByZero","pc":3,"instructions":1,"cycles":1,"flags":3,"registers":{"0":32768,"1":0}}
+    },
+    {
+      "name": "IN OUT and SYS route operands and results",
+      "programHex": "70 02 00 01 71 00 01 03 72 34 12 01",
+      "bus": "recording",
+      "initialRegisters": {"0":18,"1":52,"3":43981,"7":12},
+      "expected": {"status":"Halted","pc":12,"instructions":4,"cycles":7,"flags":0,"registers":{"0":4660,"1":52,"2":17767,"3":43981,"6":25923,"7":85},"calls":[{"kind":"read","component":18,"property":52},{"kind":"write","component":18,"property":52,"value":43981},{"kind":"sys","service":4660}]}
+    },
+    {
+      "name": "IN without bus returns zero and unavailable",
+      "programHex": "70 02 00 01 01",
+      "initialRegisters": {"2":8738,"7":34952},
+      "expected": {"status":"Halted","pc":5,"instructions":2,"cycles":3,"flags":0,"registers":{"2":0,"7":1}}
+    },
+    {
+      "name": "OUT without bus returns unavailable",
+      "programHex": "71 00 01 02 01",
+      "initialRegisters": {"7":34952},
+      "expected": {"status":"Halted","pc":5,"instructions":2,"cycles":3,"flags":0,"registers":{"7":1}}
+    },
+    {
+      "name": "SYS without bus returns unavailable",
+      "programHex": "72 02 00 01",
+      "initialRegisters": {"0":8738,"7":34952},
+      "expected": {"status":"Halted","pc":4,"instructions":2,"cycles":3,"flags":0,"registers":{"0":8738,"7":1}}
+    },
+    {
+      "name": "IN cannot write a value into reserved R7",
+      "programHex": "70 07 00 01",
+      "bus": "recording",
+      "initialRegisters": {"7":88},
+      "expected": {"status":"Faulted","fault":"InvalidRegister","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"7":88}}
+    },
+    {
+      "name": "throwing SYS rolls back scratch registers",
+      "programHex": "72 34 12",
+      "bus": "throwing",
+      "initialRegisters": {"0":61453,"6":21,"7":33},
+      "expected": {"status":"Faulted","fault":"HostError","pc":0,"instructions":0,"cycles":0,"flags":0,"registers":{"0":61453,"6":21,"7":33},"calls":[{"kind":"sys","service":4660}]}
+    },
+    {
+      "name": "increment wraps with carry",
+      "programHex": "27 00 01",
+      "initialRegisters": {"0":65535},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":3,"registers":{"0":0}}
+    },
+    {
+      "name": "increment signed overflow",
+      "programHex": "27 00 01",
+      "initialRegisters": {"0":32767},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":12,"registers":{"0":32768}}
+    },
+    {
+      "name": "decrement borrows across zero",
+      "programHex": "28 00 01",
+      "initialRegisters": {"0":0},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":4,"registers":{"0":65535}}
+    },
+    {
+      "name": "decrement signed overflow",
+      "programHex": "28 00 01",
+      "initialRegisters": {"0":32768},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":10,"registers":{"0":32767}}
+    },
+    {
+      "name": "negate zero has no borrow",
+      "programHex": "29 00 01",
+      "initialRegisters": {"0":0},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":3,"registers":{"0":0}}
+    },
+    {
+      "name": "negate minimum signed overflows",
+      "programHex": "29 00 01",
+      "initialRegisters": {"0":32768},
+      "expected": {"status":"Halted","pc":3,"instructions":2,"cycles":2,"flags":12,"registers":{"0":32768}}
+    }
+  ]
+}

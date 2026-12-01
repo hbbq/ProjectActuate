@@ -45,6 +45,14 @@ try {
             & $GodotPath --path $root --editor
         }
         'Test' {
+            dotnet run --project tests/contract/ContractChecks.csproj
+            if ($LASTEXITCODE -ne 0) {
+                throw "Standalone robot contract tests failed with exit code $LASTEXITCODE."
+            }
+            dotnet run --project tests/avm/AvmChecks.csproj
+            if ($LASTEXITCODE -ne 0) {
+                throw "Standalone AVM tests failed with exit code $LASTEXITCODE."
+            }
             function Invoke-SmokeScene($scene, $fps, $success) {
                 Write-Output "Running $scene at $fps fixed FPS"
                 $output = & $GodotPath --headless --path $root --fixed-fps $fps --quit-after 2400 "res://tests/$scene.tscn"
@@ -59,6 +67,8 @@ try {
             Invoke-SmokeScene SensorSmoke 30 'Sensor smoke test passed.'
             Invoke-SmokeScene SensorSmoke 120 'Sensor smoke test passed.'
             Invoke-SmokeScene FirmwareSmoke 60 'Firmware smoke test passed.'
+            Invoke-SmokeScene ContractSmoke 60 'Robot contract smoke test passed.'
+            Invoke-SmokeScene AvmSmoke 60 'AVM integration smoke test passed.'
         }
     }
 

@@ -1,6 +1,6 @@
 # Architecture
 
-ProjectActuate uses one Godot .NET project. `Arena` coordinates a fixed-step simulation, configuration, resetting the experiment, and developer telemetry. Godot and Jolt integrate the chassis and crate and resolve their contacts with the arena.
+ProjectActuate uses a Godot .NET application plus standalone libraries for the robot contract and AVM-16. `Arena` coordinates a fixed-step simulation, configuration, resetting the experiment, and developer telemetry. Godot and Jolt integrate the chassis and crate and resolve their contacts with the arena.
 
 | Layer | Responsibility |
 | --- | --- |
@@ -18,6 +18,16 @@ ProjectActuate uses one Godot .NET project. `Arena` coordinates a fixed-step sim
 
 Firmware receives a command-only drive interface and a read-only sensor interface. Sensor bindings and wheel geometry come from the reference robot's hardware profile. Sample age and operation deadlines share the simulated clock. Physical ground truth, raw shaft angle, drive load, ray hits and collision data stay on the simulation side. For the lab, the arena independently measures motion during an operation so the owner can compare it with firmware estimates. [Sensor semantics](PHASE-0.2-REPORT.md)
 
+## Portable robot contract
+
+`ProjectActuate.RobotApi.IRobot` exposes the configured identity, version, inventory, capabilities, measurements, operation results and a bounded event trace. Its C# binding has its own plain .NET project. The semantic specification defines stable identifiers and behavior for other implementations. Serialization and transport are later design decisions. [Robot contract 1.0](ROBOT-CONTRACT.md)
+
+`VirtualRobotAdapter` maps commands and sensor observations to the existing firmware and hardware. It tracks IDs, ownership results, clock epochs, and events. The arena still handles local keyboard arbitration and simulation lifecycle. The laboratory's Firmware controls submit through the contract and the Contract tab reads robot-visible state. Raw engine data stays in device simulation and separate developer telemetry. A standalone fake exercises the compiled binding and shared conformance checks.
+
+## AVM-16
+
+The standalone AVM library owns RAM, registers, decode and instruction semantics. Its host bus carries 16-bit component, property and system-call numbers. The reference `AvmRobotBus` maps those calls to the robot contract. It handles sensor units, status codes, motion IDs and local control ownership. The arena schedules CPU slices using physics time. The CPU laboratory can edit paused virtual state and decodes the bytes currently in memory. [ISA](AVM-16-ISA.md) · [Robot ABI](AVM-16-ROBOT-ABI.md)
+
 ## Long-term compatibility
 
-A transport- and engine-independent robot contract is the portability target. A future AVM interpreter should be able to call it in the simulator or on the owner's ESP32 robot. The same bytecode format should execute in both environments. Compilers, an assembler and debugging tools would operate on that format. Physical deployments need independent local limits, emergency stop and watchdog behavior. Future fault injection must act only on explicitly simulated state. The AVM instruction set, program representation, runtime strategy, transport, and complete robot contract are open. [Vision](VISION.md)
+A transport- and engine-independent robot contract is the portability target. AVM-16 calls the contract in the simulator. The future embedded runtime should do the same via its physical adapter. The same bytecode format should execute in both environments. Compilers, an assembler and debugging tools would operate on that format. Physical deployments need independent local limits, emergency stop and watchdog behavior. Future fault injection must act only on explicitly simulated state. The versioned ISA defines raw bytes and the reference ABI. The binary container, embedded runtime strategy, transport, and further contract capabilities remain open. [Vision](VISION.md)

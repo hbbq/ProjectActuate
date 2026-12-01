@@ -28,6 +28,10 @@ Open **Sensors** to inspect both shaft encoders, the yaw gyro, and the front and
 
 Open **Firmware** to select a single operation, set its arguments, and check its required hardware. Start the operation and watch its status, estimate, and chassis comparison. A driving key takes back control. **Cancel** ends the current operation, and **Stop** commands zero motor power. [Phase 0.3 experiments](docs/PHASE-0.3-REPORT.md#try-in-the-laboratory)
 
+Open **Contract** to inspect what a controller can discover and read. The Firmware controls submit through this interface. The event view shows accepted and rejected commands, terminal operations, availability changes, and resets. [Robot contract 1.0](docs/ROBOT-CONTRACT.md)
+
+Open **CPU** to load a bytecode demonstration or paste raw hex, then step or run the program. Inspect the registers, live memory and peripheral calls in the CPU views. A paused CPU leaves the simulation running. [Bytecode demonstrations](docs/AVM-16-DEMOS.md)
+
 ## Build, test, and edit
 
 ```powershell
@@ -36,13 +40,16 @@ Open **Firmware** to select a single operation, set its arguments, and check its
 .\scripts\dev.cmd -Task Editor
 ```
 
-`Build` uses the NuGet packages bundled with Godot. `Test` runs the differential-drive, sensor, and firmware suites headlessly. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
+`Build` uses the NuGet packages bundled with Godot. `Test` runs the standalone contract and AVM checks plus the headless simulator suites. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
 
 ## Project documents
 
 - Project intent and open design questions. [Vision](docs/VISION.md)
 - Layer responsibilities and sensor isolation. [Architecture](docs/ARCHITECTURE.md)
 - Completed phases and directions for later experiments. [Roadmap](docs/ROADMAP.md)
+- Processor encodings, host services, and verification. [AVM-16 ISA](docs/AVM-16-ISA.md) · [Robot ABI](docs/AVM-16-ROBOT-ABI.md) · [Phase 0.5 report](docs/PHASE-0.5-REPORT.md)
+- Protocol-independent robot semantics. [Robot contract 1.0](docs/ROBOT-CONTRACT.md)
+- Virtual adapter, portability checks, and experiments. [Phase 0.4 report](docs/PHASE-0.4-REPORT.md)
 - Firmware operations, ownership, experiments, and verification results. [Phase 0.3 report](docs/PHASE-0.3-REPORT.md)
 - Sensor interface, settings, experiments, and verification results. [Phase 0.2 report](docs/PHASE-0.2-REPORT.md)
 - Motor and traction model, parameter presets, and verification results. [Phase 0.1 report](docs/PHASE-0.1-REPORT.md)

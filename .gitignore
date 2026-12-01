@@ -1,8 +1,8 @@
 # Godot editor and project build output
 /.godot/
 /.mono/
-/bin/
-/obj/
+bin/
+obj/
 
 # Portable tools and local NuGet cache
 /.tools/

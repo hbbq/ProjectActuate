@@ -58,8 +58,13 @@ public partial class LaboratoryPanel : PanelContainer
         RollingResistance = (float)_rollingResistance.Value,
     };
 
-    public bool IsEditingParameter =>
-        GetViewport().GuiGetFocusOwner() is LineEdit editor && IsAncestorOf(editor);
+    public bool IsEditingParameter => GetFocusedLabEditor() is not null;
+
+    private Control? GetFocusedLabEditor()
+    {
+        var control = GetViewport().GuiGetFocusOwner();
+        return control is (LineEdit or TextEdit) && IsAncestorOf(control) ? control : null;
+    }
 
     public override void _Ready()
     {
@@ -79,11 +84,12 @@ public partial class LaboratoryPanel : PanelContainer
 
         var tabs = new TabContainer { Name = "Tabs" };
         tabs.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
-        tabs.AddThemeStyleboxOverride("tab_selected", Box(new Color("#215548"), new Color("#428f7c"), 14f, 4f));
-        tabs.AddThemeStyleboxOverride("tab_unselected", Box(new Color("#1b2c3c"), Border, 14f, 4f));
+        tabs.AddThemeStyleboxOverride("tab_selected", Box(new Color("#215548"), new Color("#428f7c"), 3f, 4f));
+        tabs.AddThemeStyleboxOverride("tab_unselected", Box(new Color("#1b2c3c"), Border, 3f, 4f));
+        tabs.AddThemeStyleboxOverride("tab_hovered", Box(new Color("#263b4e"), Border, 3f, 4f));
         tabs.AddThemeColorOverride("font_selected_color", Ink);
         tabs.AddThemeColorOverride("font_unselected_color", Muted);
-        tabs.AddThemeFontSizeOverride("font_size", 14);
+        tabs.AddThemeFontSizeOverride("font_size", 13);
         tabs.GetTabBar().FocusMode = FocusModeEnum.None;
         layout.AddChild(tabs);
         tabs.TabChanged += _ => ReleaseParameterFocus();
@@ -94,6 +100,8 @@ public partial class LaboratoryPanel : PanelContainer
         BuildDrivePage(contents);
         BuildSensorPage(tabs);
         BuildFirmwarePage(tabs);
+        BuildContractPage(tabs);
+        BuildCpuPage(tabs);
     }
 
     private void BuildDrivePage(VBoxContainer contents)
@@ -168,10 +176,7 @@ public partial class LaboratoryPanel : PanelContainer
 
     public void ReleaseParameterFocus()
     {
-        if (GetViewport().GuiGetFocusOwner() is LineEdit editor && IsAncestorOf(editor))
-        {
-            editor.ReleaseFocus();
-        }
+        GetFocusedLabEditor()?.ReleaseFocus();
     }
 
     public void UpdateTelemetry(

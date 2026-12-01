@@ -4,4 +4,9 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="contract/**/*.cs;tests/contract/**/*.cs;avm/**/*.cs;tests/avm/**/*.cs" />
+    <ProjectReference Include="contract/RobotContract.csproj" />
+    <ProjectReference Include="avm/Avm.csproj" />
+  </ItemGroup>
 </Project>

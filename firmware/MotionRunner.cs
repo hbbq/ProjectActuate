@@ -484,7 +484,7 @@ public sealed class MotionRunner(
         return info;
     }
 
-    private static string ValidateArguments(MotionRequest request)
+    internal static string ValidateArguments(MotionRequest request)
     {
         if (IsTimed(request.Kind) && !IsPositiveFinite(request.Target))
         {
