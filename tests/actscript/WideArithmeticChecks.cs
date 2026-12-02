@@ -18,6 +18,7 @@ internal static partial class Program
             CheckSitesAndCapacity(small);
             CheckFaultsAndAliasing();
             CheckRequiredArithmetic();
+            CheckBaseline("accepted-arithmetic.csv", "631d705ce9797c5ed357a17e83b1b2492dc04fa51e0ed796bd3c9299c68c5e9e");
             Console.WriteLine($"PASS Slice D measured {_rows.Count} executions on serialized AVMI.");
         }
 

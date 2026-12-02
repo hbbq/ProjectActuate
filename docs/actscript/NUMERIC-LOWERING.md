@@ -1,6 +1,6 @@
 # Phase 0.7.2 numeric lowering proposal
 
-The owner accepted the A, B and C implementations and approved D’s bounded inline arithmetic kernels, static scratch and zero-stack target. [Slice C measurements](../PHASE-0.7.2C-REPORT.md)
+The owner accepted the A through D implementations, including D’s bounded inline arithmetic kernels, static scratch and zero-stack target. The original proposals below record the design review. [Accepted numeric coverage and measurements](../PHASE-0.7.2D-REPORT.md)
 
 **For owner review.** Slices A–D below are proposed compiler work. The accepted 0.7.1 processor fixture remains the compatibility oracle. Its recorded run retired nine instructions in 14 cycles, used 32 code bytes, and produced a 38-byte initial RAM image and a 52-byte AVMI file. These are historical measurements for that fixture. Numeric kernel costs below are derived from ISA 1.1 or explicitly identified as unknown. [Foundation report](../PHASE-0.7.1-REPORT.md) · [ISA and timing](../AVM-16-ISA.md)
 

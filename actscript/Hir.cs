@@ -56,14 +56,44 @@ public static class HirTypes
 }
 
 public sealed record HirProgram(IReadOnlyList<HirSymbol> Symbols, IReadOnlyList<HirAssignment> Assignments,
-    SourceSpan MainSpan);
-public sealed record HirSymbol(int Id, string Name, bool IsGlobal, Int128? InitialValue, SourceSpan Span,
-    HirType Type = HirType.Int16, BindingKind Kind = BindingKind.Var)
+    SourceSpan MainSpan, HirBlock Body, SourceSpan FalloffSpan)
 {
+    public bool HasValueChoice { get; init; }
+    internal IReadOnlyList<HirUninferred> InferenceErrors { get; init; } = [];
+    public bool HasLabels { get; init; }
+    public bool HasSourceFlow => HasLabels || HasValueChoice || Body.Statements.Any(s => s is HirIf or HirExit or HirBlock or HirLoop);
+}
+public sealed record HirSymbol(int Id, string Name, bool IsGlobal, Int128? InitialValue, SourceSpan Span,
+    HirType Type = HirType.Int16, BindingKind Kind = BindingKind.Var, int ScopeId = -1)
+{
+    public bool Hidden { get; init; }
     public bool IsConst => Kind == BindingKind.Const;
 }
 
-public sealed record HirAssignment(HirSymbol Target, HirExpr Value, SourceSpan Span);
+public abstract record HirStatement(SourceSpan Span)
+{
+    // Structural completion when entered. Both outcomes of every guard count.
+    public virtual bool EndsPath => false;
+}
+public sealed record HirBlock(int ScopeId, IReadOnlyList<HirStatement> Statements, SourceSpan Span) : HirStatement(Span)
+{
+    public override bool EndsPath { get; } = Statements.Any(statement => statement.EndsPath);
+}
+public sealed record HirDeclare(HirSymbol Symbol, SourceSpan Span) : HirStatement(Span);
+public sealed record HirAssignment(HirSymbol Target, HirExpr Value, SourceSpan Span) : HirStatement(Span)
+{
+    public string? FlowRole { get; init; }
+}
+public sealed record HirArm(HirExpr Condition, HirBlock Body);
+public sealed record HirIf(IReadOnlyList<HirArm> Arms, HirBlock? Otherwise, SourceSpan Span) : HirStatement(Span)
+{
+    public override bool EndsPath { get; } = Otherwise?.EndsPath == true && Arms.All(arm => arm.Body.EndsPath);
+}
+public enum MainExit { Falloff, Return, Halt, InvalidRangeStep }
+public sealed record HirExit(MainExit Kind, HirExpr? Guard, SourceSpan Span) : HirStatement(Span)
+{
+    public override bool EndsPath => Guard is null;
+}
 public abstract record HirExpr(SourceSpan Span, HirType Type);
 public sealed record HirRead(HirSymbol Symbol, SourceSpan Span) : HirExpr(Span, Symbol.Type);
 public sealed record HirLiteral(Int128 Value, SourceSpan Span, HirType Type = HirType.Int16) : HirExpr(Span, Type);
@@ -73,3 +103,29 @@ public sealed record HirUnary(string Operator, HirExpr Operand, SourceSpan Span,
     : HirExpr(Span, Operand.Type);
 public sealed record HirConvert(HirExpr Operand, HirType Type, SourceSpan Span, bool RequireFit = false)
     : HirExpr(Span, Type);
+
+public sealed record HirChoice(IReadOnlyList<HirExpr> Conditions, IReadOnlyList<HirExpr> Values, HirType Type, SourceSpan Span) : HirExpr(Span, Type);
+
+public sealed record HirLoop(int Id, LoopKind Kind, HirExpr? Condition, HirBlock Body, SourceSpan Span) : HirStatement(Span)
+{
+    public HirBlock? Advance { get; init; }
+    public Int128? StaticTrips { get; init; }
+    public HirSymbol? Countdown { get; init; }
+}
+public sealed record HirTransfer(int Loop, bool Continue, HirExpr? Guard, SourceSpan Span) : HirStatement(Span)
+{
+    public override bool EndsPath => Guard == null;
+}
+
+public sealed record CaseInterval(Int128 Low, Int128 High, SourceSpan Span);
+public sealed record HirMatchValue(HirExpr Subject, HirSymbol? Capture, IReadOnlyList<IReadOnlyList<CaseInterval>> Cases,
+    IReadOnlyList<HirExpr> Values, HirChoice Dispatch, SourceSpan Span) : HirExpr(Span, Dispatch.Type);
+
+public sealed record HirLabel(string Name,SourceSpan Span) : HirStatement(Span);
+public sealed record HirGoto(string Name,HirExpr? Guard,SourceSpan Span) : HirStatement(Span)
+{
+    public override bool EndsPath => Guard == null;
+}
+
+// Retained only until control-flow reachability selects the positioned diagnostic.
+internal sealed record HirUninferred(string Name,SourceSpan Span,SourceSpan Declaration) : HirExpr(Span,HirType.Int16);

@@ -94,16 +94,16 @@ internal sealed partial class LirLowering
 
     private void WideStore(MirStore store)
     {
-        if (_values.Count != 1)
+        if (!store.Symbol.Hidden && _values.Count != 1)
             throw new InvalidOperationException("MIR store must consume the complete assignment value.");
-        var value = TakeWide(0, store.Value);
+        var value = TakeWide(_values.Count-1, store.Value);
         for (int i = 0; i < value.Count; i++)
         {
             LoadLimb(2, value, i, store.Span);
             _code.Add(new(LirOpcode.STWA, store.Span, 2, Label: SymbolLabel(store.Symbol), ByteOffset: 2 * i));
         }
         ReleaseWords(value.Slot, value.Count);
-        _values.RemoveAt(0);
+        _values.RemoveAt(_values.Count-1);
     }
 
     private void WideUnary(int id, MirUnary unary)

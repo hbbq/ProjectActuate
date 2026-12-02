@@ -42,7 +42,8 @@ internal static partial class Program
         }
 
         protected (CompiledProgram Build, AvmCpu Cpu) Execute(string id, string source, int? faultStart = null,
-            string? skipped = null, CompiledProgram? existing = null, Func<AvmCpu, bool>? inject = null, ProcessorTarget? executionTarget = null)
+            string? skipped = null, CompiledProgram? existing = null, Func<AvmCpu, bool>? inject = null,
+            ProcessorTarget? executionTarget = null, Action<int>? observePc = null)
         {
             Require(_ids.Add(id) && !id.Contains(','), $"Duplicate or invalid measurement ID {id}.");
             var machineTarget = executionTarget ?? target;
@@ -116,6 +117,7 @@ internal static partial class Program
             while (cpu.Status == AvmStatus.Paused && instructionCount < stepLimit)
             {
                 int pc = cpu.PC;
+                observePc?.Invoke(pc);
                 Require(map.ContainsKey(pc), $"{id}: PC {pc} outside mapped code.");
                 visited.Add(pc);
                 var op = cpu.Decode(cpu.PC);
@@ -207,6 +209,7 @@ internal static partial class Program
             IEnumerable<int> addresses, ExecutionUpperBound expected)
         {
             var distances = new Dictionary<int, (int Instructions, int Cycles)> { [image.Entry] = (0, 0) };
+            int maxInstructions = 0, maxCycles = 0;
             foreach (int pc in addresses.Order())
             {
                 if (!distances.TryGetValue(pc, out var previous)) continue;
@@ -215,9 +218,9 @@ internal static partial class Program
                 int count = previous.Instructions + 1, cost = previous.Cycles + op.Cycles;
                 if (name == "HALT")
                 {
-                    Require(count == expected.Instructions && cost == expected.Cycles,
-                        $"{id}: serialized CFG bound is {count}/{cost}, report is {expected.Instructions}/{expected.Cycles}.");
-                    return;
+                    maxInstructions = Math.Max(maxInstructions, count);
+                    maxCycles = Math.Max(maxCycles, cost);
+                    continue;
                 }
                 if (name != "JMP") Visit(pc + op.Length);
                 if (name.StartsWith('J'))
@@ -230,7 +233,8 @@ internal static partial class Program
                     distances[next] = (Math.Max(old.Instructions, count), Math.Max(old.Cycles, cost));
                 }
             }
-            throw new InvalidOperationException($"{id}: reported a bound with no reachable HALT.");
+            Require(maxInstructions > 0 && maxInstructions == expected.Instructions && maxCycles == expected.Cycles,
+                $"{id}: independent HALT path maxima {maxInstructions}/{maxCycles} disagree with {expected}.");
         }
     }
 }

@@ -1,6 +1,32 @@
-# ActScript target specification · foundation and integer expressions
+# ActScript target specification · foundation, integer expressions and control flow
 
 The target is a statically typed language for small processors. An ActScript program is compiled to ActASM, assembled into an AVMI image and executed by AVM. A robot is one possible host. A hardware definition gives source code a typed interface to installed components. Internal world state stays in the simulator, tests and external tools.
+
+## Approved Phase 0.7.3B–F
+
+The owner approved F1–F12 and the B1–F5 reference oracles for one assignment with verified internal checkpoints. The reference semantics include lazy scalar value joins, structural loop assignment, once-only counts and inclusive ranges, InvalidRangeStep terminal HALT for a dynamic zero, exhaustive value match and declaration-safe goto. [Approved semantics](../PHASE-0.7.3-PROPOSAL.md) · [Frozen fixture expectations](CONTROL-FLOW-REFERENCE-CASES.md)
+
+### Scalar control flow
+
+A value `if` is a primary expression with one braced expression per arm and a mandatory `else`. Conditions require bool. Bind every condition and arm. At runtime test left to right and evaluate only the chosen value. A required constant expression checks eligibility throughout, then applies checked arithmetic and the node budget to its selected path. Equal result types remain exact. Adapt fitting bare numerals when there is one distinct typed integer peer. Infer the remaining bare numerals with the ordinary ladder and choose a common arithmetic type spanning all differing integer types. Mixed bool/integer or int64/uint64 domains diagnose. Assignment conversion follows the join.
+
+A `while` tests before entry. `loop` repeats indefinitely unless control leaves it. A `repeat { ... } until condition` tests afterward, outside the body scope. `break` exits and `continue` resumes the targeted loop, optionally qualified with an enclosing loop name and followed by a bool guard. Continue transfers to the while test, unbounded loop body, post-test, or counted/range advance respectively. Assignment facts intersect all reachable incoming paths until stable. Reentry kills prior declaration facts. An external execution window can observe a prefix of an infinite program.
+
+`repeat count [as index] { ... }` captures the integer count once. A constant-eligible negative count diagnoses. A runtime count at or below zero takes zero trips. The read-only index starts at zero and retains the count type. `for i in start..end [step s] { ... }` captures all three operands in that order. Endpoints share their scalar join type. The independent step defaults to +1. A constant-eligible zero diagnoses. Dynamic zero halts at a source-mapped `InvalidRangeStep` site before direction testing, preserving earlier writes. The processor reports Halted. Lookup requires the executed terminal PC and matching external metadata. Valid steps visit inclusive endpoints in their direction and stop before the next value would pass the endpoint, including at the limits of uint64 and int64.
+
+`match subject` captures one bool or integer. Cases use checked constant singletons, comma-separated groups and closed integer intervals. Each final mathematical value must fit the subject type. Overlap, reversed intervals and misplaced defaults diagnose. A partial statement may do nothing. A value match requires complete domain coverage or a final default and uses the scalar join across all arms. A redundant final default still undergoes static checking and has no dispatch edge.
+
+A standalone `name:` declares a case-insensitive label in main. Label names are unique across main and reserved against visible globals and all binding and loop names in main. `goto name [if condition]` may transfer within its own block or to an enclosing block when the declarations in every retained scope agree at both ends. This symmetric barrier includes var, let and const. Reachability and assignment are computed after resolving labels, including multiple-entry cycles. [Grammar, examples and decision rationale](../PHASE-0.7.3-PROPOSAL.md) · [Verification](../PHASE-0.7.3-REPORT.md)
+
+## Approved Phase 0.7.3A · Blocks, branches and exits
+
+The owner accepted the six-slice strategy and the verified Slice A implementation. Apply F1–F3, F11 and F12 within A. Each braced statement block introduces a lexical scope. Bind in declaration order, case-insensitively, with no shadowing of visible names. Independent scopes may reuse names. Each executed declaration starts a fresh logical lifetime. An uninitialized local emits no zeroing.
+
+Statement if/else if/else requires bool conditions and braced arms. Else attaches across trivia and newlines. A separating semicolon ends the preceding statement. Main accepts valueless return and halt, each optionally guarded by `if` and a bool. Guarded exits have a false continuation. Return, halt and normal falloff each execute HALT with distinguishable source attribution.
+
+At every reachable scalar read require assignment on all reachable normal incoming paths. Include both edges of literal bool tests and exclude terminal predecessors. Unreachable text still parses, binds, type-checks and undergoes required constant evaluation. Definite assignment alone is waived there. Admission is independent of optimization. Report exact static footprint, measured path costs and only justified bounds. F8 uses the mapped InvalidRangeStep terminal described above. [Approved scope and design](../PHASE-0.7.3-PROPOSAL.md)
+
+The implementation limits lexical block nesting to 128 levels including main, with ACT-SYNTAX-LIMIT at the opening brace beyond the limit. Structured builds use symbol map schema 3 and resource report schema 4. The map records distinct scopes and symbol IDs for stored locals, and records the guard, return/halt keyword or closing brace for the corresponding machine instructions. The owner accepted A. The 128-block limit is a current implementation limit and may change independently of the language. [Slice A verification](../PHASE-0.7.3A-REPORT.md)
 
 ## Approved Phase 0.7.2D · Wide arithmetic
 
@@ -8,7 +34,7 @@ The owner accepted the Slice C implementation and its per-execution measurements
 
 A reached zero divisor diagnoses in required evaluation and faults on the existing AVM processor during runtime execution. Test every divisor word. Both operands bind and type-check, evaluation is left to right, and skipped boolean paths do not execute. Commit a destination only after successful RHS evaluation. Use bounded private inline shift-and-add and restoring division, shared quotient/remainder generation, static scratch and zero stack. Report iteration bounds, justified execution-cost bounds and measured execution costs separately. The existing processor-only targets and compatibility contracts apply. Source-level control flow and ordinary functions retain their own approval gates. [Numeric lowering](NUMERIC-LOWERING.md)
 
-The verified D implementation emits one private counted loop per wide multiplicative operation. Kernel-bearing resource reports identify the per-pass, per-site and program upper bounds, separate from the observed CPU results in the fixture CSV. D awaits owner acceptance. [Implementation report and consolidated numeric coverage](../PHASE-0.7.2D-REPORT.md)
+The verified D implementation emits one private counted loop per wide multiplicative operation. Kernel-bearing resource reports identify the per-pass, per-site and program upper bounds, separate from the observed CPU results in the fixture CSV. The owner accepted D and the complete Phase 0.7.2 increment. [Implementation report and consolidated numeric coverage](../PHASE-0.7.2D-REPORT.md)
 
 ## Approved Phase 0.7.2C · Wide values
 

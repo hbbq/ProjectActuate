@@ -31,7 +31,7 @@
     { "name": "negative out of range", "source": "var x: int16 = -32769\nmain {}", "code": "ACT-CONST-RANGE" },
     { "name": "oversized literal", "source": "var x: int16 = 9999999999999999999999999999\nmain {}", "code": "ACT-CONST-RANGE" },
     { "name": "mutable global initializer", "source": "var x: int16 = 0\nvar y: int16 = x\nmain {}", "code": "ACT-NONCONST-INIT", "line": 2 },
-    { "name": "control flow", "source": "main { repeat 4 {} }", "code": "ACT-UNSUPPORTED" },
+    { "name": "deferred function", "source": "main { function test {} }", "code": "ACT-UNSUPPORTED" },
     { "name": "robot call", "source": "main { Drive.Forward(2m) }", "code": "ACT-UNSUPPORTED" },
     { "name": "nested comment", "source": "main { /* outer /* inner */ */ }", "code": "ACT-UNSUPPORTED" },
     { "name": "non-ASCII identifier", "source": "main { var \u03b1 = 1 }", "code": "ACT-LEX" }

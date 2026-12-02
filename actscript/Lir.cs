@@ -16,8 +16,10 @@ public enum LirOpcode
 public enum WordRegisters { None = 0, R0 = 1, R1 = 2, R2 = 4, R3 = 8, R4 = 16, R5 = 32 }
 
 public sealed record LirInstruction(LirOpcode Opcode, SourceSpan Span, int Register = 0,
-    int OtherRegister = 0, string? Label = null, short Immediate = 0, int ByteOffset = 0)
+    int OtherRegister = 0, string? Label = null, short Immediate = 0, int ByteOffset = 0,
+    MainExit? Exit = null)
 {
+    public string? FlowRole { get; init; }
     private static WordRegisters Mask(int register) => (WordRegisters)(1 << register);
 
     public bool IsBranch => Opcode is LirOpcode.JMP or LirOpcode.JZ or LirOpcode.JNZ or LirOpcode.JC or LirOpcode.JNC
@@ -73,15 +75,17 @@ public sealed record LirInstruction(LirOpcode Opcode, SourceSpan Span, int Regis
 }
 
 public sealed record LirLabel(string Name, int InstructionIndex, SourceSpan Span,
-    HirType? ResultType = null, int? ResultRegister = null);
+    HirType? ResultType = null, int? ResultRegister = null,string? FlowRole=null);
 
 // Instruction indices. [Start, End) covers the inline operator after its
 // operands have been materialized. [Header, Latch] is its counted loop.
 public sealed record LirKernel(string Operator, HirType Type, SourceSpan Span,
     int Start, int Header, int Latch, int End);
 
+public sealed record LirTrip(MirTripInit Init, int Start, int Initialized, int Latch = -1, int Advanced = -1);
 public sealed record LirProgram(IReadOnlyList<LirInstruction> Instructions, int TemporarySlots, int SpillStores)
 {
+    public IReadOnlyList<LirTrip> Trips { get; init; } = [];
     public IReadOnlyList<LirLabel> Labels { get; init; } = [];
     public IReadOnlyList<LirKernel> Kernels { get; init; } = [];
 }
@@ -105,13 +109,80 @@ internal sealed partial class LirLowering
     internal static string SymbolLabel(HirSymbol symbol) => "binding_" + symbol.Id.ToString(CultureInfo.InvariantCulture);
     internal static string TempLabel(int depth) => "temp_" + depth.ToString(CultureInfo.InvariantCulture);
 
-    internal LirProgram Lower(IReadOnlyList<MirInstruction> block)
+    internal LirProgram Lower(MirGraph graph)
     {
+        var block = graph.Instructions;
+        var shortJoins = block.OfType<MirBranch>().Select(b => b.BypassBlock).ToHashSet();
+        var joins = new Dictionary<int, Limbs>();
         int currentBlock = 0, previousBlock = 0;
         for (int id = 0; id < block.Count; id++)
         {
+            if (block[id] is MirBlock marker && !graph.Reachable.Contains(marker.Block))
+            {
+                id = graph.Blocks[marker.Block].End - 1;
+                continue;
+            }
+            int firstInstruction = _code.Count;
             switch (block[id])
             {
+                case MirTripInit init:
+                    InitTrip(init);
+                    break;
+                case MirTripAdvance advance:
+                    AdvanceTrip(advance);
+                    break;
+                case MirDeclare or MirLeaveScope:
+                    break;
+                case MirJump jump:
+                    var parameters = graph.Blocks[jump.Target].Parameters;
+                    if (parameters.Count > 0 && !shortJoins.Contains(jump.Target))
+                    {
+                        var parameter = parameters.Single();
+                        var incoming = parameter.Incoming.Single(v => v.Predecessor == currentBlock);
+                        if (!joins.TryGetValue(jump.Target, out var slot))
+                        {
+                            int words = Math.Max(1, parameter.Type.ByteWidth() / 2);
+                            slot = new(RentWords(words), words);
+                            joins.Add(jump.Target, slot);
+                        }
+                        int depth = _values.Count - 1;
+                        if (parameter.Type.ByteWidth() > 2)
+                        {
+                            var limbs = TakeWide(depth, incoming.Value);
+                            for (int i = 0; i < limbs.Count; i++)
+                            {
+                                LoadLimb(2, limbs, i, jump.Span);
+                                StoreLimb(2, slot, i, jump.Span);
+                            }
+                            ReleaseWords(limbs.Slot, limbs.Count);
+                        }
+                        else
+                        {
+                            int reg = OperandAt(depth, incoming.Value, jump.Span);
+                            StoreLimb(reg, slot, 0, jump.Span);
+                            _registerDepth[reg] = -1;
+                        }
+                        _values.RemoveAt(depth);
+                    }
+                    if (id + 1 >= block.Count || block[id + 1] is not MirBlock destination || destination.Block != jump.Target)
+                        _code.Add(new(LirOpcode.JMP, jump.Span, Label: BlockLabel(jump.Target)));
+                    break;
+                case MirTest test:
+                    int depthOfGuard = _values.Count - 1;
+                    int guard = OperandAt(depthOfGuard, test.Condition, test.Span);
+                    int outer = 1 - guard;
+                    if (_registerDepth[outer] >= 0)
+                    {
+                        Spill(_registerDepth[outer], outer, test.Span);
+                        _registerDepth[outer] = -1;
+                    }
+                    _code.Add(new(LirOpcode.TEST, test.Span, guard, guard));
+                    _code.Add(new(LirOpcode.JZ, test.Span, Label: BlockLabel(test.WhenFalse)));
+                    if (id + 1 >= block.Count || block[id + 1] is not MirBlock yes || yes.Block != test.WhenTrue)
+                        _code.Add(new(LirOpcode.JMP, test.Span, Label: BlockLabel(test.WhenTrue)));
+                    _values.RemoveAt(depthOfGuard);
+                    _registerDepth[guard] = -1;
+                    break;
                 case MirConstant constant when constant.Type.ByteWidth() > 2:
                     WideConstant(id, constant);
                     break;
@@ -168,7 +239,20 @@ internal sealed partial class LirLowering
                     previousBlock = currentBlock;
                     currentBlock = label.Block;
                     if (id + 1 >= block.Count || block[id + 1] is not MirMerge)
-                        Mark(BlockLabel(label.Block), label.Span);
+                        Mark(BlockLabel(label.Block), label.Span,role:label.FlowRole);
+                    break;
+                case MirMerge merge when joins.Remove(currentBlock, out var slotAtJoin):
+                    Mark(BlockLabel(currentBlock), merge.Span, merge.Type);
+                    if (merge.Type.ByteWidth() > 2)
+                    {
+                        _values.Add(id);
+                        _wideValues.Add(id, slotAtJoin);
+                    }
+                    else
+                    {
+                        LoadLimb(Push(id, merge.Span), slotAtJoin, 0, merge.Span);
+                        ReleaseWords(slotAtJoin.Slot, 1);
+                    }
                     break;
                 case MirMerge merge:
                     Merge(id, merge, previousBlock, currentBlock, block);
@@ -177,26 +261,28 @@ internal sealed partial class LirLowering
                     WideStore(store);
                     break;
                 case MirStore store:
-                    if (_values.Count != 1)
+                    if (!store.Symbol.Hidden && _values.Count != 1)
                         throw new InvalidOperationException("MIR store must consume the complete assignment value.");
-                    int register = OperandAt(0, store.Value, store.Span);
+                    int register = OperandAt(_values.Count-1, store.Value, store.Span);
                     var storeOpcode = store.Symbol.Type.ByteWidth() == 1 ? LirOpcode.STBA : LirOpcode.STWA;
                     _code.Add(new(storeOpcode, store.Span, register, Label: SymbolLabel(store.Symbol)));
-                    _values.RemoveAt(0);
+                    _values.RemoveAt(_values.Count-1);
                     _registerDepth[register] = -1;
                     break;
-                case MirHalt halt when id == block.Count - 1 && _values.Count == 0 && _branches.Count == 0:
-                    _code.Add(new(LirOpcode.HALT, halt.Span));
+                case MirHalt halt when _values.Count == 0 && _branches.Count == 0:
+                    _code.Add(new(LirOpcode.HALT, halt.Span, Exit: halt.Kind));
                     break;
                 default:
                     throw new InvalidOperationException("Invalid MIR block or terminator.");
             }
+            if (block[id].FlowRole is { } role)
+                for (int i=firstInstruction;i<_code.Count;i++) _code[i]=_code[i] with { FlowRole=role };
         }
         if (_nativeSpills.Count != 0 || _wideValues.Count != 0 || _occupiedWords.Contains(true))
             throw new InvalidOperationException("Temporary storage remains live at program exit.");
         return new(_code.AsReadOnly(), _occupiedWords.Count, _spillStores)
         {
-            Labels = _labels.AsReadOnly(), Kernels = _kernels.AsReadOnly()
+            Labels = _labels.AsReadOnly(), Kernels = _kernels.AsReadOnly(), Trips = _trips.Values.ToArray()
         };
     }
 
@@ -273,8 +359,8 @@ internal sealed partial class LirLowering
     }
 
     private static string BlockLabel(int id) => "block_" + id.ToString(CultureInfo.InvariantCulture);
-    private void Mark(string name, SourceSpan span, HirType? type = null, int? register = null) =>
-        _labels.Add(new(name, _code.Count, span, type, register));
+    private void Mark(string name, SourceSpan span, HirType? type = null, int? register = null,string? role=null) =>
+        _labels.Add(new(name, _code.Count, span, type, register,role));
 
     private void Branch(MirBranch branch, int predecessor)
     {

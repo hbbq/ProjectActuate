@@ -16,5 +16,6 @@
     <None Include="../../docs/actscript/numeric-reference-cases.json" Link="fixtures/numeric-reference-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/actscript/PHASE-0.7.2B-MEASUREMENTS.csv" Link="fixtures/accepted-native.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/actscript/PHASE-0.7.2C-MEASUREMENTS.csv" Link="fixtures/accepted-wide.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/actscript/PHASE-0.7.2D-MEASUREMENTS.csv" Link="fixtures/accepted-arithmetic.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

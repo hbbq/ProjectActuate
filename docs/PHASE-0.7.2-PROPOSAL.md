@@ -1,6 +1,6 @@
 # Phase 0.7.2 proposal · Numeric Types & Expressions
 
-**Subsequent owner disposition.** The owner accepted the four-slice strategy, accepted the verified A, B and C baselines and authorized D. Source-level control flow and ordinary functions retain separate future gates. The original options and predictions below preserve the basis for review. [Approved specification](actscript/SPEC.md) · [Accepted Slice A report](PHASE-0.7.2A-REPORT.md) · [Slice B report](PHASE-0.7.2B-REPORT.md)
+**Subsequent owner disposition.** The owner accepted the four-slice strategy, each verified slice A through D and the complete numeric increment. Source-level control flow and ordinary functions retain separate approval gates. The original options and predictions below preserve the basis for review. [Approved specification](actscript/SPEC.md) · [Consolidated acceptance report](PHASE-0.7.2D-REPORT.md)
 
 **Original proposal.** Split the numeric increment into four independently accepted slices. Start with byte/word types, bindings, conversions and additive expressions (A) once the owner approves its rules. Review native operators and short circuit (B), wide values (C), and wide multiply/divide (D) at their own gates. The table below records the original proposed sequence.
 

@@ -13,16 +13,34 @@ internal static class ConstantEvaluator
     // product of two uint64 operands, which has its own unsigned accumulator.
     internal static Int128 Evaluate(HirExpr root)
     {
+        int evaluatedNodes = 0;
+        return Evaluate(root, ref evaluatedNodes);
+    }
+
+    private static Int128 Evaluate(HirExpr root, ref int evaluatedNodes)
+    {
         var pending = new Stack<(HirExpr Node, Stage Stage)>();
         var values = new Stack<Int128>();
-        int evaluated = 0;
+
         pending.Push((root, Stage.Enter));
         while (pending.TryPop(out var next))
         {
-            if (next.Stage == Stage.Enter && ++evaluated > NodeLimit)
+            if (next.Stage == Stage.Enter && ++evaluatedNodes > NodeLimit)
                 throw new ScriptError("ACT-CONST-LIMIT", $"Required initializer exceeded its {NodeLimit} evaluated HIR node limit.", next.Node.Span);
             switch (next.Node)
             {
+                case HirMatchValue match:
+                    var subject = Evaluate(match.Subject,ref evaluatedNodes);
+                    int selected = 0;
+                    while (selected < match.Cases.Count && match.Cases[selected].Count != 0 &&
+                        !match.Cases[selected].Any(item => item.Low <= subject && subject <= item.High)) selected++;
+                    pending.Push((match.Values[selected],Stage.Enter));
+                    break;
+                case HirChoice choice:
+                    int arm = 0;
+                    while (arm < choice.Conditions.Count && Evaluate(choice.Conditions[arm], ref evaluatedNodes) == 0) arm++;
+                    pending.Push((choice.Values[arm], Stage.Enter));
+                    break;
                 case HirLiteral literal:
                     values.Push(literal.Value);
                     break;

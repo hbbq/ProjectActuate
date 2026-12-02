@@ -27,6 +27,10 @@ public sealed record SyntaxTree(string Source, IReadOnlyList<SyntaxToken> Tokens
     IReadOnlyList<DeclarationSyntax> Globals, IReadOnlyList<MainSyntax> Entries);
 public sealed record MainSyntax(SyntaxToken Keyword, IReadOnlyList<StatementSyntax> Body, SourceSpan Span);
 public abstract record StatementSyntax(SourceSpan Span);
+public sealed record BlockSyntax(IReadOnlyList<StatementSyntax> Statements, SourceSpan Span) : StatementSyntax(Span);
+public sealed record IfArmSyntax(ExprSyntax Condition, BlockSyntax Body);
+public sealed record IfSyntax(IReadOnlyList<IfArmSyntax> Arms, BlockSyntax? Otherwise, SourceSpan Span) : StatementSyntax(Span);
+public sealed record ExitSyntax(SyntaxToken Keyword, ExprSyntax? Guard, SourceSpan Span) : StatementSyntax(Span);
 public sealed record DeclarationSyntax(SyntaxToken Name, SyntaxToken? TypeName, ExprSyntax? Initializer,
     SourceSpan Span, SyntaxToken Keyword) : StatementSyntax(Span)
 {
@@ -45,3 +49,21 @@ public sealed record NameSyntax(SyntaxToken Name) : ExprSyntax(Name.Span);
 public sealed record GroupSyntax(ExprSyntax Inner, SourceSpan Span) : ExprSyntax(Span);
 public sealed record BinarySyntax(ExprSyntax Left, SyntaxToken Operator, ExprSyntax Right, SourceSpan Span)
     : ExprSyntax(Span);
+
+public sealed record ValueIfSyntax(IReadOnlyList<ExprSyntax> Conditions, IReadOnlyList<ExprSyntax> Values, SourceSpan Span) : ExprSyntax(Span);
+
+public enum LoopKind { While, Forever, Until }
+public sealed record LoopSyntax(LoopKind Kind, SyntaxToken? Name, ExprSyntax? Condition, BlockSyntax Body, SourceSpan Span) : StatementSyntax(Span);
+public sealed record TransferSyntax(bool Continue, SyntaxToken? Name, ExprSyntax? Guard, SourceSpan Span) : StatementSyntax(Span);
+
+public sealed record IterationSyntax(SyntaxToken? Name, SyntaxToken? Index, ExprSyntax Start, ExprSyntax? End,
+    ExprSyntax? Step, BlockSyntax Body, SourceSpan Span) : StatementSyntax(Span);
+
+public sealed record PatternSyntax(ExprSyntax Low, ExprSyntax? High, SourceSpan Span);
+public sealed record CaseSyntax(SyntaxToken Keyword, IReadOnlyList<PatternSyntax> Patterns, BlockSyntax? Body, ExprSyntax? Value);
+public sealed record MatchSyntax(ExprSyntax Subject, IReadOnlyList<CaseSyntax> Cases, SourceSpan Span);
+public sealed record MatchStatementSyntax(MatchSyntax Match) : StatementSyntax(Match.Span);
+public sealed record MatchValueSyntax(MatchSyntax Match) : ExprSyntax(Match.Span);
+
+public sealed record LabelSyntax(SyntaxToken Name) : StatementSyntax(Name.Span);
+public sealed record GotoSyntax(SyntaxToken Name, ExprSyntax? Guard) : StatementSyntax(Name.Span);

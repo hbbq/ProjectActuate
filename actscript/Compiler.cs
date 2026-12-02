@@ -30,7 +30,7 @@ public sealed record BuildResult(CompiledProgram? Artifact, IReadOnlyList<Diagno
 
 public sealed record CompiledProgram(string Assembly, byte[] Avmi, SymbolMap Map,
     ResourceReport Report, string MapJson, string ReportJson, string ManifestJson,
-    IReadOnlyList<MirInstruction> Mir, LirProgram Lir);
+    IReadOnlyList<MirInstruction> Mir, LirProgram Lir, MirGraph Graph);
 
 public static class Compiler
 {
@@ -44,15 +44,19 @@ public static class Compiler
 
         try
         {
-            var program = Frontend.Bind(source);
-            var emission = Backend.Emit(program, target);
+            var (program, graph) = Frontend.Analyze(Frontend.Parse(source));
+            var emission = Backend.Emit(program, graph, target);
             byte[] avmi = ProgramImageFile.Encode(emission.Image);
             var decoded = ProgramImageFile.Decode(avmi);
             if (decoded.Entry != emission.Image.Entry || !decoded.Memory.Span.SequenceEqual(emission.Image.Memory.Span))
                 throw new ScriptError("ACT-BACKEND", "Serialized image differs from the assembled program.", program.MainSpan);
 
             var name = Artifacts.LogicalName(sourceName);
-            var mapJson = Artifacts.Serialize(new
+            var mapJson = program.HasSourceFlow ? Artifacts.Serialize(new
+            {
+                schema = 3, source = name, sourceSha256 = Artifacts.Hash(source),
+                emission.Map.Entry, emission.Map.Globals, emission.Map.Locals, emission.Map.Ranges, emission.Map.ControlTargets
+            }) : Artifacts.Serialize(new
             {
                 schema = 2, source = name, sourceSha256 = Artifacts.Hash(source),
                 emission.Map.Entry, emission.Map.Globals, emission.Map.Ranges, emission.Map.ControlTargets
@@ -60,7 +64,7 @@ public static class Compiler
             var reportJson = Artifacts.Serialize(emission.Report);
             var manifest = Artifacts.Manifest(name, source, target, avmi, mapJson, emission.Assembly, reportJson);
             return new(new(emission.Assembly, avmi, emission.Map, emission.Report, mapJson, reportJson,
-                manifest, emission.Mir, emission.Lir), []);
+                manifest, emission.Mir, emission.Lir, graph), []);
         }
         catch (ScriptError failure)
         {

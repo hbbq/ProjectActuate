@@ -14,6 +14,8 @@ internal static partial class Program
 
     public static void Main(string[] args)
     {
+        string? flowEvidence = null;
+        if (args is ["--flow-evidence",var evidence]) { flowEvidence=evidence; args=[]; }
         (string? nativePath, string? widePath, string? arithmeticPath) = args switch
         {
             [] => ((string?)null, (string?)null, (string?)null),
@@ -39,6 +41,8 @@ internal static partial class Program
         wide.Check(target);
         var arithmetic = new WideArithmeticChecks(wideTarget);
         arithmetic.Check(target);
+        new BlockChecks(target).Check(wideTarget);
+        new FlowChecks(wideTarget,flowEvidence).Check();
         using JsonDocument cases = ReadJson("cases.json");
         JsonElement executions = cases.RootElement.GetProperty("execution");
         JsonElement diagnostics = cases.RootElement.GetProperty("diagnostics");
@@ -254,6 +258,9 @@ internal static partial class Program
             .GetProperty("additionalActiveKeywords").EnumerateArray().Select(e => e.GetString()!));
         active.UnionWith(register.RootElement.GetProperty("phase072Proposal").GetProperty("sliceC")
             .GetProperty("types").EnumerateArray().Select(e => e.GetString()!));
+        active.UnionWith(register.RootElement.GetProperty("phase073Proposal").GetProperty("sliceA")
+            .GetProperty("activeKeywords").EnumerateArray().Select(e => e.GetString()!));
+        active.UnionWith(register.RootElement.GetProperty("phase073Proposal").GetProperty("activeFlowKeywords").EnumerateArray().Select(e => e.GetString()!));
         int count = 0;
         foreach (var group in new[] { "activeKeywords", "deferredKeywords" })
         {

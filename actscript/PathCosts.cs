@@ -27,13 +27,15 @@ internal static class PathCosts
             }
         }
 
-        report = report with { Lowering = "Low-first 16-bit limbs, private labels and static word temporaries." };
+        report = report with { Lowering = report.SourceFlow ? "Statement blocks and scalar expressions with static storage."
+            : "Low-first 16-bit limbs, private labels and static word temporaries." };
         var tails = new (int Instructions, int Cycles)[lir.Instructions.Count + 1];
+        SourceSpan? unknown = null;
         var iterationBounds = new Dictionary<int, ExecutionUpperBound>();
         for (int i = lir.Instructions.Count - 1; i >= 0; i--)
         {
             var op = lir.Instructions[i];
-            var tail = tails[i + 1];
+            var tail = op.Opcode == LirOpcode.HALT ? default : tails[i + 1];
             var kernel = sites[i];
             if (op.IsBranch)
             {
@@ -45,8 +47,11 @@ internal static class PathCosts
                 {
                     if (next <= i)
                     {
-                        if (lir.Kernels.Count == 0) return report; // Unknown backward edge.
-                        throw new InvalidOperationException("Unaccounted backward edge in bounded program.");
+                        ValidateEdge(kernel, i, destination, next);
+                        if (kernel != null) throw new InvalidOperationException("Unexpected back edge inside arithmetic kernel.");
+                        unknown = op.Span;
+                        // Cut this edge for the local kernel summaries. Discard
+                        // the program total unless all source cycles are proved.
                     }
                     ValidateEdge(kernel, i, destination, next);
                     var taken = tails[next];
@@ -68,7 +73,13 @@ internal static class PathCosts
         }
 
         var bound = new ExecutionUpperBound(tails[0].Instructions, tails[0].Cycles);
-        if (lir.Kernels.Count == 0) return report with { ForwardPathBound = bound };
+        if (unknown != null)
+        {
+            bool hasTerminal = lir.Instructions.Any(op=>op.Opcode == LirOpcode.HALT || op.MayFault);
+            report = report with { UnavailableBound = new(hasTerminal ? "Source back edge without a validated iteration bound" :
+                "No reachable HALT or fault site, execution continues indefinitely",unknown) };
+        }
+        if (lir.Kernels.Count == 0) return report with { ForwardPathBound = unknown == null ? bound : null };
 
         var addresses = map.Ranges.Where(r => r.Kind == "instruction").Select(r => r.Address).Append(image.RequiredSpan).ToArray();
         var scratch = map.Ranges.Where(r => r.Kind == "temporary").SelectMany(r => Enumerable.Range(r.Address, r.Length)).ToHashSet();
@@ -98,7 +109,7 @@ internal static class PathCosts
         return report with
         {
             Lowering = "Bounded inline wide arithmetic with low-first limbs and static word temporaries.",
-            BoundedPathBound = bound,
+            BoundedPathBound = unknown == null ? bound : null,
             Kernels = resources.AsReadOnly()
         };
     }

@@ -39,10 +39,10 @@ internal static class Backend
         return slots;
     }
 
-    internal static Emission Emit(HirProgram program, ProcessorTarget target)
+    internal static Emission Emit(HirProgram program, MirGraph graph, ProcessorTarget target)
     {
-        var mir = MirLowering.Lower(program);
-        var lir = new LirLowering().Lower(mir);
+        var mir = graph.Instructions;
+        var lir = new LirLowering().Lower(graph);
         var slots = PlanData(program, lir.TemporarySlots, out long dataBytes);
         long codeBytes = lir.Instructions.Sum(op => (long)Definitions[op.Opcode.ToString()].Length);
         long span = dataBytes + codeBytes;
@@ -81,10 +81,11 @@ internal static class Backend
             Entry: image.Entry, StaticInstructionCount: lir.Instructions.Count, Cycles: cycles,
             Registers: Enum.GetValues<WordRegisters>().Where(r => r != WordRegisters.None && registers.HasFlag(r))
                 .Select(r => r.ToString()).ToArray(),
-            HasControlFlow: hasControlFlow, MayFault: mayFault);
-        if (program.Symbols.Any(symbol => symbol.Type.ByteWidth() > 2) ||
+            HasControlFlow: hasControlFlow, MayFault: mayFault) { SourceFlow = program.HasSourceFlow, HiddenLocalBytes = slots.Where(s => s.Symbol?.Hidden == true).Sum(s => s.Width) };
+        if (report.SourceFlow || program.Symbols.Any(symbol => symbol.Type.ByteWidth() > 2) ||
             mir.OfType<MirWord>().Any(value => value.Type.ByteWidth() > 2))
             report = PathCosts.Analyze(report, lir, map, image, Definitions);
+        if (lir.Trips.Count > 0) report = TripCosts.Analyze(report,lir,Definitions);
         return new(mir, lir, assembly, image, map, report);
     }
 
@@ -126,7 +127,7 @@ internal static class Backend
             foreach (var label in labels[i])
                 lines.Add(new(label.Name + ":", "label", label.Name, label.Span));
             var op = lir.Instructions[i];
-            lines.Add(new(op.ToAssembly(), "instruction", "main", op.Span, op));
+            lines.Add(new(op.ToAssembly(), "instruction", op.Exit?.ToString().ToLowerInvariant() ?? "main", op.Span, op));
         }
         return lines;
     }
@@ -178,7 +179,11 @@ internal static class Backend
                 instructionAddresses.Add(entry.Address);
                 if (exactPath) cycles += decoded.Cycles;
             }
-            ranges.Add(new(entry.Address, entry.Length, entry.Line, line.Kind, line.Owner, line.Source));
+            ranges.Add(new(entry.Address, entry.Length, entry.Line, line.Kind, line.Owner, line.Source)
+            {
+                FlowRole = line.Instruction?.FlowRole,
+                TerminalReason = line.Instruction?.Exit == MainExit.InvalidRangeStep ? "InvalidRangeStep" : null
+            });
             cursor += entry.Length;
         }
         if (cursor != image.RequiredSpan || instructionAddresses.Count == 0 ||
@@ -193,12 +198,13 @@ internal static class Backend
                 !labels.TryGetValue(label.Name, out var symbol) || symbol.Value != instructionAddresses[label.InstructionIndex])
                 throw new InvalidOperationException("Private label does not resolve to its intended instruction boundary.");
             controlTargets.Add(new(label.Name, instructionAddresses[label.InstructionIndex], label.Span,
-                label.ResultType?.Spelling(), label.ResultRegister));
+                label.ResultType?.Spelling(), label.ResultRegister) { FlowRole=label.FlowRole });
         }
         if (lir.Instructions.Any(op => op.IsBranch && (op.Label is null || !branchTargets.Contains(op.Label))))
             throw new InvalidOperationException("Control transfer targets an unknown private label.");
 
         var globals = new List<GlobalLocation>();
+        var locals = new List<LocalLocation>();
         foreach (var slot in slots)
         {
             int address = checked((int)labels[slot.Label].Value);
@@ -214,7 +220,13 @@ internal static class Backend
                     throw new InvalidOperationException("Assembled storage differs from its planned initial bytes.");
             if (slot.Symbol is { IsGlobal: true } symbol)
                 globals.Add(new(symbol.Name, slot.Label, address, slot.Width, symbol.Type.Spelling(), symbol.Span));
+            else if (slot.Symbol is { } local)
+                locals.Add(new(local.Id, local.ScopeId, local.Name, slot.Label, local.Type.Spelling(),
+                    address, slot.Width, local.Span));
         }
-        return new(image.Entry, globals.AsReadOnly(), ranges.AsReadOnly()) { ControlTargets = controlTargets.AsReadOnly() };
+        return new(image.Entry, globals.AsReadOnly(), ranges.AsReadOnly())
+        {
+            ControlTargets = controlTargets.AsReadOnly(), Locals = locals.AsReadOnly()
+        };
     }
 }

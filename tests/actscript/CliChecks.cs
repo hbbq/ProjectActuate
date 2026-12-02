@@ -12,6 +12,24 @@ internal static class CliChecks
     private static readonly string[] Files =
         ["program.avmi", "program.asm", "symbols.map.json", "build.json", "report.json"];
 
+    internal static void ReassembleFlow(IReadOnlyDictionary<string, byte[]> listings)
+    {
+        var scratch = Directory.CreateTempSubdirectory("ProjectActuate-FlowReassembly-");
+        try
+        {
+            string listing = Path.Combine(scratch.FullName, "flow.asm");
+            string output = Path.Combine(scratch.FullName, "flow.avmi");
+            foreach (var (assembly, expected) in listings)
+            {
+                File.WriteAllText(listing, assembly);
+                RunTool(scratch.FullName, "ActAsmCli", 0, "assemble", listing, "-o", output, "--image");
+                Require(File.ReadAllBytes(output).AsSpan().SequenceEqual(expected), "Flow CLI reassembly differs.");
+            }
+            Console.WriteLine($"PASS independent ActASM CLI reassembly of {listings.Count} distinct flow listings.");
+        }
+        finally { scratch.Delete(true); }
+    }
+
     internal static void Run()
     {
         var scratch = Directory.CreateTempSubdirectory("ProjectActuate-ActScriptChecks-");
@@ -83,6 +101,12 @@ internal static class CliChecks
                 """;
             CheckWidePublication(first, second, reassembled, kernels, [0, 0, 4, 0, 0, 0, 0, 0]);
             CheckPublishedKernelFault(first, kernels);
+            CheckBlockPublication(first, second, reassembled);
+            CheckBlockPublication(first, second, reassembled, "let t = 9; goto ok; halt; ok:");
+            CheckBlockPublication(first, second, reassembled, "let t = match g { case true { 9 } default { 77 } }");
+            CheckBlockPublication(first, second, reassembled, "let t = 9; repeat 1 { break }");
+            CheckBlockPublication(first, second, reassembled, "let t = 9; loop { break }");
+            CheckBlockPublication(first, second, reassembled, "let t = if g { 9 } else { 77 }");
         }
         finally
         {
@@ -91,6 +115,83 @@ internal static class CliChecks
             if (scratch.Parent?.FullName == parent && scratch.Name.StartsWith("ProjectActuate-ActScriptChecks-", StringComparison.Ordinal))
                 scratch.Delete(recursive: true);
         }
+    }
+
+    private static void CheckBlockPublication(string first, string second, string reassembled, string selected = "let t = 9")
+    {
+        string source = """
+            var r: int16 = 0
+            var g: bool = false
+            main {
+                if g { let t = 9; r = t; return } else { let T = 4; r = T }
+                halt
+            }
+            """;
+        source = source.Replace("let t = 9", selected, StringComparison.Ordinal);
+        const string targetJson = """{"ramBytes":256,"reservedTopBytes":2,"stackBudgetBytes":0}""";
+        foreach (var directory in new[] { first, second })
+        {
+            File.WriteAllText(Path.Combine(directory, "result.act"), source);
+            File.WriteAllText(Path.Combine(directory, "processor.json"), targetJson);
+        }
+        string snapshot = SuccessfulBuild(first);
+        string repeated = SuccessfulBuild(second);
+        foreach (string file in Files) Compare(Path.Combine(snapshot, file), Path.Combine(repeated, file));
+        RunTool(snapshot, "ActAsmCli", 0, "assemble", Path.Combine(snapshot, "program.asm"), "-o", reassembled, "--image");
+        Compare(Path.Combine(snapshot, "program.avmi"), reassembled);
+        byte[] imageBytes = File.ReadAllBytes(reassembled);
+        var image = ProgramImageFile.Decode(imageBytes);
+        var target = ProcessorTarget.Parse(targetJson);
+        string manifest = File.ReadAllText(Path.Combine(snapshot, "build.json"));
+        string map = File.ReadAllText(Path.Combine(snapshot, "symbols.map.json"));
+        Require(Artifacts.Verify(manifest, "result.act", source, target, imageBytes, map) &&
+            !Artifacts.Verify(manifest, "result.act", source + "\n", target, imageBytes, map) &&
+            !Artifacts.Verify(manifest, "result.act", source, target with { ReservedTopBytes = 4 }, imageBytes, map) &&
+            !Artifacts.Verify(manifest, "result.act", source, target, imageBytes[..^1], map) &&
+            !Artifacts.Verify(manifest, "result.act", source, target, imageBytes, map + " "),
+            "Branch publication accepted a mismatched input or map.");
+        using var identity = JsonDocument.Parse(manifest);
+        foreach (var (file, key) in new[] { ("report.json", "reportSha256"), ("program.asm", "assemblySha256") })
+        {
+            var bytes = File.ReadAllBytes(Path.Combine(snapshot, file));
+            Require(Convert.ToHexStringLower(SHA256.HashData(bytes)) == identity.RootElement.GetProperty(key).GetString(),
+                $"{file} has the wrong identity.");
+        }
+        using var external = JsonDocument.Parse(map);
+        var locals = external.RootElement.GetProperty("locals").EnumerateArray().Where(l => string.Equals(l.GetProperty("name").GetString(),"t",StringComparison.OrdinalIgnoreCase)).ToArray();
+        Require(external.RootElement.GetProperty("schema").GetInt32() == 3 && locals.Length == 2 &&
+            locals[0].GetProperty("scopeId").GetInt32() != locals[1].GetProperty("scopeId").GetInt32(),
+            "Published lexical scopes are missing.");
+        var addresses = external.RootElement.GetProperty("globals").EnumerateArray().ToDictionary(
+            field => field.GetProperty("name").GetString()!, field => field.GetProperty("address").GetInt32());
+        foreach (byte guard in new byte[] { 0, 1 })
+        {
+            var cpu = new AvmCpu(target.RamBytes);
+            Require(cpu.LoadImage(image.Memory.Span, image.Entry) && cpu.TryWriteMemory(addresses["g"], guard) &&
+                cpu.Run(), "Cannot start independently reassembled branch image.");
+            cpu.Execute(1024, 1024);
+            var stop = external.RootElement.GetProperty("ranges").EnumerateArray()
+                .Single(range => range.GetProperty("address").GetInt32() == cpu.PC - 1);
+            Require(cpu.Status == AvmStatus.Halted && cpu.ReadMemory(addresses["r"]) == (guard == 0 ? 4 : 9) &&
+                cpu.ReadMemory(addresses["r"] + 1) == 0 && stop.GetProperty("owner").ValueEquals(guard == 0 ? "halt" : "return"),
+                "Independent image or external exit map disagrees with branch oracle.");
+        }
+        string input = Path.Combine(first, "result.act");
+        string config = Path.Combine(first, "processor.json");
+        string output = Path.Combine(first, "output");
+        File.WriteAllText(input, "main { var x: int16; if true { x = 1 }; x++ }");
+        Require(Compile(first, 1).Contains("ACT-UNASSIGNED"), "Branch DA failure missing.");
+        ReadStatus(output, "failed");
+        File.WriteAllText(input, source);
+        int reserve = 256 - image.RequiredSpan;
+        File.WriteAllText(config, $$"""{"ramBytes":256,"reservedTopBytes":{{reserve}},"stackBudgetBytes":0}""");
+        Compare(Path.Combine(SuccessfulBuild(first), "program.avmi"), reassembled);
+        File.WriteAllText(config, $$"""{"ramBytes":256,"reservedTopBytes":{{reserve + 1}},"stackBudgetBytes":0}""");
+        Require(Compile(first, 1).Contains("ACT-TARGET-FIT"), "One-byte-overflow branch image published.");
+        ReadStatus(output, "failed");
+        File.WriteAllText(config, targetJson);
+        Require(SuccessfulBuild(first) == snapshot, "Branch publication retry did not recover its identity.");
+        Console.WriteLine($"PASS control-flow publication: two directories, five files, independent AVMI reassembly, identity, exact fit {image.RequiredSpan}, failed-build recovery.");
     }
 
     private static void CheckNumericPublication(string first, string second, string reassembled)

@@ -87,7 +87,8 @@ internal static partial class Program
                         Visit(i + 1);
                         continue;
                     }
-                    if (name != "JMP") Visit(i + 1);
+                    if (name == "HALT") Visit(expanded.Count - 1);
+                    else if (name != "JMP") Visit(i + 1);
                     if (name.StartsWith('J'))
                     {
                         int targetPc = BranchTarget(pc);

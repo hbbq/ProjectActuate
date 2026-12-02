@@ -1,5 +1,5 @@
 {
-  "status": "Slices A through C owner-accepted. Slice D verified and awaiting owner acceptance.",
+  "status": "Owner accepted all four slices and the complete Phase 0.7.2 increment.",
   "sliceAEvidence": "../PHASE-0.7.2A-REPORT.md",
   "sliceBEvidence": "../PHASE-0.7.2B-REPORT.md",
   "sliceCEvidence": "../PHASE-0.7.2C-REPORT.md",

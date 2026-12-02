@@ -21,6 +21,16 @@ internal sealed partial class Binder
         {
             switch (next.Node)
             {
+                case MatchValueSyntax match:
+                    values.Push(new Operand(BindMatchValue(match.Match,required,declaring)));
+                    break;
+                case ValueIfSyntax choice:
+                    _hasValueChoice = true;
+                    var tests = choice.Conditions.Select(c => Materialize(BindExpression(c, required, declaring))).ToArray();
+                    foreach (var test in tests) RequireBool(test);
+                    var arms = Join(choice.Values.Select(v => BindExpression(v, required, declaring)).ToArray(), choice.Span);
+                    values.Push(new Operand(new HirChoice(tests, arms, arms[0].Type, choice.Span)));
+                    break;
                 case LiteralSyntax literal:
                     values.Push(new Operand(ReadNumeral(literal), literal.Span));
                     break;
@@ -84,6 +94,12 @@ internal sealed partial class Binder
             if (declaring != null && name.Text.Equals(declaring.Name.Text, StringComparison.OrdinalIgnoreCase))
             {
                 if (required) throw Unknown(name);
+                if (_straightLineAssigned == null)
+                {
+                    var error=new HirUninferred(name.Text,name.Span,declaring.Name.Span);
+                    _inferenceErrors.Add(error);
+                    return new Operand(error);
+                }
                 throw new ScriptError("ACT-UNASSIGNED", $"'{name.Text}' is read before assignment.", name.Span, declaring.Name.Span);
             }
             throw Unknown(name);
@@ -91,7 +107,7 @@ internal sealed partial class Binder
         if (symbol.IsConst)
             return new Operand(new HirLiteral(symbol.InitialValue!.Value, name.Span, symbol.Type), namedConst: true);
         if (required) throw NonConstant(name, symbol.Span);
-        EnsureAssigned(symbol, name.Span);
+        CheckStraightLineRead(symbol, name.Span);
         return new Operand(new HirRead(symbol, name.Span));
     }
 
@@ -211,6 +227,17 @@ internal sealed partial class Binder
         var common = CommonInteger(lhs.Type, rhs.Type, operatorSpan);
         return new(op, ConvertTo(lhs, common, lhs.Span), ConvertTo(rhs, common, rhs.Span), span, operatorSpan,
             comparison ? HirType.Bool : common);
+    }
+
+    private static HirExpr[] Join(Operand[] operands, SourceSpan span)
+    {
+        var peers = operands.Where(o => o.Expression != null).Select(o => o.Expression!.Type).Distinct().ToArray();
+        var values = operands.Select(o => WithPeer(o, peers.Length == 1 ? peers[0] : null)).ToArray();
+        var types = values.Select(v => v.Type).Distinct().ToArray();
+        if (types.Length == 1) return values;
+        if (types.Contains(HirType.Bool)) throw new ScriptError("ACT-TYPE", "Incompatible boolean and integer arms.", span);
+        var common = types.Aggregate((a, b) => CommonInteger(a, b, span));
+        return values.Select(v => ConvertTo(v, common, v.Span)).ToArray();
     }
 
     private static HirType CommonInteger(HirType left, HirType right, SourceSpan operatorSpan)

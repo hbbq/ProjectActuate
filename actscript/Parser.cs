@@ -10,16 +10,17 @@ internal sealed class Parser
         ["int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "bool"],
         StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Deferred = new((
-        "as asm await break case checked continue default define else enum expose " +
-        "fixed16 fixed32 fixed64 flags for function get goto halt if import in inline loop " +
-        "match namespace noinline on optional out private public pure ref repeat " +
-        "requires return saturate set sleep start static step struct task throws try " +
-        "union unsafe until volatile while yield").Split(' '), StringComparer.OrdinalIgnoreCase);
+        "asm await checked define enum expose " +
+        "fixed16 fixed32 fixed64 flags function get import inline " +
+        "namespace noinline on optional out private public pure ref " +
+        "requires saturate set sleep start static struct task throws try " +
+        "union unsafe volatile yield").Split(' '), StringComparer.OrdinalIgnoreCase);
 
     private readonly string _source;
     private readonly SyntaxToken[] _allTokens;
     private readonly SyntaxToken[] _tokens;
     private int _pos;
+    private int _blockDepth;
     private SyntaxToken Current => _tokens[_pos];
     private SyntaxToken Take() => _tokens[_pos++];
     private bool Is(string text) => Current.Text.Equals(text, StringComparison.OrdinalIgnoreCase);
@@ -60,18 +61,191 @@ internal sealed class Parser
     private MainSyntax Main()
     {
         SyntaxToken keyword = Take();
-        Require("{", "Expected '{' on the main header line.");
+        var block = Block();
+        return new(keyword, block.Statements, keyword.Span.Through(block.Span));
+    }
+
+    private BlockSyntax Block()
+    {
+        var open = Require("{", "Expected '{' on the block header line.");
+        if (++_blockDepth > 128)
+            throw new ScriptError("ACT-SYNTAX-LIMIT", "Block nesting exceeds the compiler limit of 128.", open.Span);
         List<StatementSyntax> body = [];
         SkipSeparators();
         while (!Is("}"))
         {
-            if (End) throw Syntax("Expected '}' to close main.");
-            if (Is("{")) throw Unsupported("Nested blocks");
-            body.Add(DeclarationStart ? Declaration(false) : Assignment());
+            if (End) throw Syntax("Expected '}' to close the block.");
+            if (Is("{")) body.Add(Block());
+            else if (IsLoop) body.Add(Loop(null));
+            else if (Is("break") || Is("continue")) body.Add(Transfer());
+            else if (Current.Kind == TokenKind.Name && _tokens[_pos + 1].Text == ":")
+            {
+                var name = Identifier();
+                Take();
+                body.Add(IsLoop ? Loop(name) : new LabelSyntax(name));
+            }
+            else if (Is("goto"))
+            {
+                Take();
+                var target = Identifier();
+                body.Add(new GotoSyntax(target,Guard()));
+            }
+            else if (Is("match")) body.Add(new MatchStatementSyntax(Match(false)));
+            else if (Is("if")) body.Add(Conditional());
+            else if (Is("halt") || Is("return")) body.Add(Exit());
+            else if (Is("else")) throw Syntax("An else must follow an if arm without a semicolon.");
+            else body.Add(DeclarationStart ? Declaration(false) : Assignment());
             if (!Separator && !Is("}") && !End) throw Syntax("Expected a newline, semicolon or '}' after statement.");
             SkipSeparators();
         }
-        return new(keyword, body, keyword.Span.Through(Take().Span));
+        _blockDepth--;
+        return new(body, open.Span.Through(Take().Span));
+    }
+
+    private IfSyntax Conditional()
+    {
+        var start = Current.Span;
+        List<IfArmSyntax> arms = [];
+        BlockSyntax? otherwise = null;
+        do
+        {
+            Take(); // if
+            var condition = Expression();
+            arms.Add(new(condition, Block()));
+            int boundary = _pos;
+            SkipNewlines();
+            if (!Is("else"))
+            {
+                _pos = boundary;
+                break;
+            }
+            Take();
+            if (!Is("if")) otherwise = Block();
+        } while (otherwise is null);
+        return new(arms, otherwise, start.Through((otherwise ?? arms[^1].Body).Span));
+    }
+
+    private ExprSyntax ValueArm()
+    {
+        Require("{", "Expected a braced value arm.");
+        var value = Expression();
+        SkipNewlines();
+        Require("}", "Expected one expression in the value arm.");
+        return value;
+    }
+
+    private MatchSyntax Match(bool value)
+    {
+        var keyword = Take();
+        if (++_blockDepth > 128) throw new ScriptError("ACT-SYNTAX-LIMIT","Match nesting limit exceeded.",keyword.Span);
+        var subject = Expression();
+        Require("{","Expected a match body.");
+        SkipSeparators();
+        List<CaseSyntax> cases = [];
+        SyntaxToken? fallback = null;
+        while (!Is("}"))
+        {
+            if (!Is("case") && !Is("default")) throw Syntax("Expected case, default or closing brace.");
+            var arm = Take();
+            if (fallback != null) throw new ScriptError("ACT-MATCH-DEFAULT","Default must be unique and final.",arm.Span,fallback.Span);
+            List<PatternSyntax> patterns = [];
+            if (arm.Text.Equals("default",StringComparison.OrdinalIgnoreCase)) fallback = arm;
+            else while (true)
+            {
+                var low = Expression();
+                ExprSyntax? high = null;
+                if (Is("..")) { Take(); high = Expression(); }
+                patterns.Add(new(low,high,low.Span.Through((high ?? low).Span)));
+                if (!Is(",")) break;
+                Take();
+            }
+            cases.Add(value ? new(arm,patterns,null,ValueArm()) : new(arm,patterns,Block(),null));
+            SkipSeparators();
+        }
+        _blockDepth--;
+        return new(subject,cases,keyword.Span.Through(Take().Span));
+    }
+
+    private ExprSyntax ValueIf()
+    {
+        var start = Current.Span;
+        if (++_blockDepth > 128) throw Error("ACT-SYNTAX-LIMIT", "Conditional nesting limit exceeded.");
+        List<ExprSyntax> conditions = [], values = [];
+        do
+        {
+            Take();
+            conditions.Add(Expression());
+            values.Add(ValueArm());
+            SkipNewlines();
+            Require("else", "A value conditional requires else.");
+        } while (Is("if"));
+        values.Add(ValueArm());
+        _blockDepth--;
+        return new ValueIfSyntax(conditions, values, start.Through(_tokens[_pos - 1].Span));
+    }
+
+    private bool IsLoop => Is("loop") || Is("while") || Is("repeat") || Is("for");
+    private StatementSyntax Loop(SyntaxToken? name)
+    {
+        var keyword = Take();
+        if (keyword.Text.Equals("for", StringComparison.OrdinalIgnoreCase))
+        {
+            var index = Identifier();
+            Require("in", "Expected in before the range.");
+            var start = Expression();
+            Require("..", "Expected inclusive range.");
+            var end = Expression();
+            ExprSyntax? step = null;
+            if (Is("step")) { Take(); step = Expression(); }
+            return new IterationSyntax(name, index, start, end, step, Block(), keyword.Span);
+        }
+        LoopKind kind = keyword.Text.ToLowerInvariant() switch
+        {
+            "while" => LoopKind.While, "loop" => LoopKind.Forever, _ => LoopKind.Until
+        };
+        if (kind == LoopKind.Until && !Is("{"))
+        {
+            var count = Expression();
+            SyntaxToken? index = null;
+            if (Is("as")) { Take(); index = Identifier(); }
+            return new IterationSyntax(name, index, count, null, null, Block(), keyword.Span);
+        }
+        var condition = kind == LoopKind.While ? Expression() : null;
+        var body = Block();
+        if (kind == LoopKind.Until)
+        {
+            SkipNewlines();
+            Require("until", "Expected until after the repeat body.");
+            condition = Expression();
+        }
+        return new LoopSyntax(kind, name, condition, body, keyword.Span);
+    }
+
+    private TransferSyntax Transfer()
+    {
+        bool again = Is("continue");
+        var keyword = Take();
+        var name = Current.Kind == TokenKind.Name && !Is("if") ? Identifier() : null;
+        return new(again, name, Guard(), keyword.Span);
+    }
+
+    private ExprSyntax? Guard()
+    {
+        if (!Is("if")) return null;
+        Take();
+        return Expression();
+    }
+
+    private ExitSyntax Exit()
+    {
+        var keyword = Take();
+        ExprSyntax? guard = null;
+        if (Is("if"))
+        {
+            Take();
+            guard = Expression();
+        }
+        return new(keyword, guard, keyword.Span.Through(guard?.Span ?? keyword.Span));
     }
 
     private StatementSyntax Assignment()
@@ -207,6 +381,8 @@ internal sealed class Parser
                 {
                     values.Push(new BoolSyntax(Is("true"), Take().Span));
                 }
+                else if (Is("match")) values.Push(new MatchValueSyntax(Match(true)));
+                else if (Is("if")) values.Push(ValueIf());
                 else
                 {
                     values.Push(new NameSyntax(Identifier()));
@@ -241,7 +417,8 @@ internal sealed class Parser
     {
         RejectDeferred();
         if (Current.Kind != TokenKind.Name) throw Syntax("Expected an identifier.");
-        if (DeclarationStart || Is("main") || Is("true") || Is("false") || Is("not") ||
+        if (Is("goto") || Is("match") || Is("case") || Is("default") || Is("as") || Is("in") || Is("step") || IsLoop || Is("until") || Is("break") || Is("continue") || Is("if") || Is("else") || Is("return") || Is("halt") ||
+            DeclarationStart || Is("main") || Is("true") || Is("false") || Is("not") ||
             InfixPrecedence(Current.Text) != 0 || ScalarTypes.Contains(Current.Text))
             throw Error("ACT-RESERVED", $"'{Current.Text}' is a reserved keyword.");
         return Take();
@@ -254,7 +431,7 @@ internal sealed class Parser
         if (Is(".") || Is("(") || Is("["))
             throw Unsupported("Member access, calls and indexing");
         if (Current.Kind == TokenKind.Punctuation &&
-            Current.Text is not ("{" or "}" or ")" or "+" or "-" or "=" or ";" or ":"))
+            Current.Text is not ("," or ".." or "{" or "}" or ")" or "+" or "-" or "=" or ";" or ":"))
             throw Unsupported($"'{Current.Text}'");
     }
 

@@ -45,6 +45,11 @@ internal sealed class Lexer(string source)
             {
                 BlockComment();
             }
+            else if (StartsWith(".."))
+            {
+                _offset += 2;
+                Emit(TokenKind.Punctuation, start);
+            }
             else if (NamePart(c))
             {
                 while (_offset < source.Length && NamePart(source[_offset])) _offset++;
