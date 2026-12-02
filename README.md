@@ -42,7 +42,7 @@ Open **ActASM** to write or open assembly source. Select a demo, choose **Assemb
 .\scripts\dev.cmd -Task Editor
 ```
 
-`Build` uses the NuGet packages bundled with Godot. `Test` runs the standalone contract, AVM and ActASM checks plus the headless simulator suites. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
+`Build` uses the NuGet packages bundled with Godot. `Test` runs the standalone contract, AVM, ActASM and ActScript checks plus the headless simulator suites. The arena scene and its resources are versioned text files. You can edit them directly or open the project in the Godot editor. [Arena scene](arena/Arena.tscn)
 
 Run the standalone toolchain with the .NET SDK.
 
@@ -50,6 +50,15 @@ Run the standalone toolchain with the .NET SDK.
 dotnet run --project tools/actasm/ActAsmCli.csproj -- assemble examples/actasm/arrays-and-variables.asm -o array.avm
 dotnet run --project tools/actasm/ActAsmCli.csproj -- disassemble array.avm --start 0x40
 ```
+
+Compile the first ActScript fixture with the standalone .NET SDK.
+
+```powershell
+dotnet run --project tools/actscript/ActScriptCli.csproj -- build tests/actscript/fixtures/result.act --target tests/actscript/fixtures/processor.json -o .tools/actscript-output
+dotnet run --project tests/actscript/ActScriptChecks.csproj
+```
+
+The build command prints the AVMI path on success. The output directory's `actscript.current.json` selects a complete snapshot when its state is `success`. A failed compilation clears that selection and prints a diagnostic. In a snapshot, `program.asm`, `program.avmi`, `symbols.map.json`, `report.json` and `build.json` belong to the same build. [ActScript scope and examples](docs/actscript/FIRST-SLICE.md)
 
 ## Project documents
 

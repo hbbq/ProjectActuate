@@ -1,0 +1,23 @@
+# Codex task — Phase 0.7.0: ActScript Specification Consolidation & Technical Review
+
+**Do not implement the compiler in this phase.** Work in the existing ProjectActuate repository. Read AGENTS.md and repository instructions, inspect current branch/worktree, preserve unrelated changes. Treat the handover as accepted design input with explicit limitations, not a fully normative spec. Use English for durable specifications unless repository conventions require otherwise.
+
+## Required work
+1. Inventory actual code, documents, tests, projects and existing phase reports; locate AVM ISA/decoder, assembler API/CLI, loader, map format, robot adapter, firmware, clocks, ownership, debugger and simulator. Identify version discrepancies (supplied ISA heading 1.0 vs ActASM 1.1), record code paths and evidence. Run existing applicable regression suites and report commands, counts and failures. Do not fix unrelated failures in this phase.
+2. Reconcile all 117 decision IDs/options with original conversation/export where available. Steps 1–13 were reconstructed from summaries; do not claim verbatim or lossless coverage. Record missing transcript as explicit blocker to full source signoff, ask owner for export if unavailable. Preserve all accepted choices, rationale and examples; distinguish proposed syntax from normative decisions. Never silently replace a decision. Adapt documentation paths to repository; avoid duplicate authoritative docs.
+3. Consolidate draft normative specification sections, grammar plan, numeric/unit/memory/execution model, component/profile contracts, compiler and library boundaries, tooling scope. Assign stable rule IDs only to fully specified rules, link decisions and reference cases. Mark unresolved rules OPEN, not MUST by assumption. Create machine-readable decision/feature/diagnostic contracts where grounded. Define precedence between prose and structured contracts and validate consistency.
+4. Review every issue in OPEN_ISSUES.md against actual code and decisions, add newly found issues. For each provide evidence, impact, alternatives, recommendation, blocking phase, and owner-decision requirement. Editorial clarifications and already implied rules may be formalized with rationale; new semantics, conflicts, ABI/ISA changes or architecture changes require owner approval. Do not alter production processor/assembler/firmware or start implementation. Any necessary feasibility spike must be isolated and proposed for approval first.
+5. Produce a concrete first compiler slice plan, including file/project boundaries, dependencies, exact supported and unsupported constructs, diagnostics, AST/HIR/MIR/LIR design, existing assembler integration, executable fixtures, actual RAM observation, deterministic builds, baseline regression and resource reports. Ensure future features do not require avoidable foundational redesign. Propose sequencing for remaining features without promising all at once.
+6. Produce phase report and owner review packet, including concise ordered questions requiring decisions, source coverage, compatibility matrix, test baseline, outstanding blockers, proposed docs and changes, and acceptance checklist. Stop at review; no automatic phase 0.7.1.
+
+## Non-negotiable constraints
+One actual execution engine; ActScript → ActASM → existing assembler → AVMI → AVM. No separate runtime/interpreter for executable tests or cards, no hidden heap, robot-independent compiler, no truth access by program, preserve observable IO/errors and safety. Distinguish exact vs estimated vs measured costs. Preserve historical phase results; verify current results rather than copying counts. No unauthorized source, ISA, firmware or ABI changes. No commit/merge/deployment unless separately authorized by owner/repository workflow.
+
+## Deliverables and gate
+- Repository inventory and baseline verification report with evidence.
+- Consolidated versioned draft specification and traceable decision/feature register (all 117 IDs checked, plus any recovered missing decisions explicitly recorded).
+- Open issues with priorities and owner-review questions, compatibility findings and source-coverage status.
+- First slice implementation plan and reference-case/conformance strategy; no implementation.
+- Phase 0.7.0 report: changed files, commands/results, deviations, blockers and exact next recommendation.
+
+Gate requires owner approval of baseline and first slice scope, resolution of first-slice blockers, documented deferred issues, and explicit source-coverage acceptance. If original transcript unavailable, do not mark full reconciliation complete. Report partial readiness accurately. End with a clear status: READY FOR OWNER REVIEW or BLOCKED, never claim implementation complete.

@@ -1,0 +1,41 @@
+{
+  "execution": [
+    { "name": "RC-016 word byte order", "source": "var result: int16 = 0\nmain { result = 4660 }", "result": 4660 },
+    { "name": "signed maximum plus one", "source": "var result: int16 = 32767\nmain { result = result + 1 }", "result": -32768 },
+    { "name": "signed minimum minus one", "source": "var result: int16 = -32768\nmain { result = result - 1 }", "result": 32767 },
+    { "name": "grouped subtraction and definite assignment", "source": "var result: int16 = 0\nmain { var t: int16; t = 10 - (5 - 2); ReSuLt = T }", "result": 7 },
+    { "name": "left associative subtraction", "source": "var result: int16 = 0\nmain { var t: int16; t = 10 - 5 - 2; result = t }", "result": 3 },
+    { "name": "live nested temporaries", "source": "var result: int16 = 0\nmain { result = (15-4) - ((9-5) - (4-7)) }", "result": 4 },
+    { "name": "signed literal in operand position", "source": "var result: int16 = 0\nmain { var minimum = -32768; var maximum = 32767; result = minimum - -1 + maximum }", "result": 0 },
+    { "name": "multiline signed operand in parentheses", "source": "var result: int16 = 0\nmain { result = (-\n32768) }", "result": -32768 },
+    { "name": "runtime expression of literals wraps", "source": "var result: int16 = 0\nmain { result = 32767 + 1 }", "result": -32768 },
+    { "name": "after-main global, mixed case and sequential updates", "source": "MAIN { Var _A0 = 5; aDd = _a0; _A0 = ADD - 2; result = _a0 + aDd }\nVaR ADD: InT16 = 0; var result: int16 = 0", "result": 8 },
+    { "name": "CRLF, comments and continued expressions", "source": "/// result in RAM\r\nvar result: int16 = 0\r\nmain {\r\n  var x =\r\n    (20\r\n     - /* inline */ 4)\r\n  result = x + // continued\r\n    3 /* block\r\ncomment */ result = result + 1\r\n}", "result": 20 },
+    { "name": "library and register spellings as plain variable names", "source": "var result: int16 = 0; main { var Drive = 1; var R0 = 2; result = DRIVE + r0 }", "result": 3 }
+  ],
+  "diagnostics": [
+    { "name": "RC-002 duplicate main", "source": "main {}\nMAIN {}", "code": "ACT-MAIN-COUNT", "line": 2, "column": 1, "relatedLine": 1 },
+    { "name": "missing main", "source": "var x: int16 = 0", "code": "ACT-MAIN-COUNT" },
+    { "name": "top-level assignment", "source": "var x: int16 = 0\nx = 1\nmain {}", "code": "ACT-TOPLEVEL", "line": 2 },
+    { "name": "missing brace", "source": "main { var x = 1", "code": "ACT-SYNTAX" },
+    { "name": "same-line separator missing", "source": "main { var a = 1 var b = 2 }", "code": "ACT-SYNTAX" },
+    { "name": "newline before main brace", "source": "main\n{}", "code": "ACT-SYNTAX" },
+    { "name": "undeclared destination", "source": "main { missing = 1 }", "code": "ACT-NAME" },
+    { "name": "read before assignment", "source": "var x: int16 = 0\nmain { var t: int16; x = t }", "code": "ACT-UNASSIGNED", "line": 2, "column": 26 },
+    { "name": "forward local", "source": "main { var y = x; var x = 1 }", "code": "ACT-NAME" },
+    { "name": "global shadow", "source": "var x: int16 = 0\nmain { var X: int16 }", "code": "ACT-SHADOW", "line": 2, "relatedLine": 1 },
+    { "name": "duplicate local", "source": "main { var a = 1; var A = 2 }", "code": "ACT-SHADOW" },
+    { "name": "positive out of range", "source": "var x: int16 = 32768\nmain {}", "code": "ACT-CONST-RANGE" },
+    { "name": "negative out of range", "source": "var x: int16 = -32769\nmain {}", "code": "ACT-CONST-RANGE" },
+    { "name": "oversized literal", "source": "var x: int16 = 9999999999999999999999999999\nmain {}", "code": "ACT-CONST-RANGE" },
+    { "name": "wide inferred local", "source": "main { var x = 32768 }", "code": "ACT-UNSUPPORTED" },
+    { "name": "mutable global initializer", "source": "var x: int16 = 0\nvar y: int16 = x\nmain {}", "code": "ACT-NONCONST-INIT", "line": 2 },
+    { "name": "nonliteral constant initializer", "source": "var y: int16 = 1 + 1\nmain {}", "code": "ACT-UNSUPPORTED" },
+    { "name": "unsupported type", "source": "var y: uint16 = 0\nmain {}", "code": "ACT-UNSUPPORTED" },
+    { "name": "control flow", "source": "main { repeat 4 {} }", "code": "ACT-UNSUPPORTED" },
+    { "name": "robot call", "source": "main { Drive.Forward(2m) }", "code": "ACT-UNSUPPORTED" },
+    { "name": "unsupported multiplication", "source": "main { var a = 2 * 3 }", "code": "ACT-UNSUPPORTED" },
+    { "name": "nested comment", "source": "main { /* outer /* inner */ */ }", "code": "ACT-UNSUPPORTED" },
+    { "name": "non-ASCII identifier", "source": "main { var \u03b1 = 1 }", "code": "ACT-LEX" }
+  ]
+}

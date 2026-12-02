@@ -1,0 +1,2 @@
+# Preserve the byte hashes in the supplied handover manifest on Windows checkouts.
+ActScript-Handover/** text eol=lf

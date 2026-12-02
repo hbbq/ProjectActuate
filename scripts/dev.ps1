@@ -57,6 +57,10 @@ try {
             if ($LASTEXITCODE -ne 0) {
                 throw "Standalone ActASM tests failed with exit code $LASTEXITCODE."
             }
+            dotnet run --project tests/actscript/ActScriptChecks.csproj
+            if ($LASTEXITCODE -ne 0) {
+                throw "Standalone ActScript tests failed with exit code $LASTEXITCODE."
+            }
             function Invoke-SmokeScene($scene, $fps, $success) {
                 Write-Output "Running $scene at $fps fixed FPS"
                 $output = & $GodotPath --headless --path $root --fixed-fps $fps --quit-after 2400 "res://tests/$scene.tscn"

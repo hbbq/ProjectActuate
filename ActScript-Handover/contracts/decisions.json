@@ -1,0 +1,1177 @@
+{
+  "schemaVersion": 1,
+  "baseline": "design-handover-0.1",
+  "sourceCompleteness": "unverified against full original transcript",
+  "decisions": [
+    {
+      "id": "1.1",
+      "option": "B",
+      "title": "Explicit main",
+      "design": "Exactly one main block; no executable top-level statements; main is not an ordinary callable function; no CALL/RET entry.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "1.2",
+      "option": "B",
+      "title": "Separate robot profile",
+      "design": "Robot definition is a separate compile target argument, not a program import; ordinary libraries imported explicitly; same source may target different profiles.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "1.3",
+      "option": "A",
+      "title": "Single execution",
+      "design": "Main executes once and ends in HALT; no implicit loop.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "1.4",
+      "option": "A",
+      "title": "Static initialization",
+      "design": "Global initializers must be constant; initial RAM image contains values, no hidden initialization code; CPU reset preserves live RAM, reload restores image.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "2.1",
+      "option": "C",
+      "title": "Statement separators",
+      "design": "Newline or optional semicolon; multiple statements per line with semicolon; multiline expressions when parenthesized or clearly incomplete; closing brace can terminate statement.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "2.2",
+      "option": "A",
+      "title": "Mandatory braces",
+      "design": "All blocks require braces; indentation is nonsemantic.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "2.3",
+      "option": "C",
+      "title": "Case insensitive language",
+      "design": "Identifiers and keywords case insensitive; tools restore canonical spelling; unit symbols and string contents case sensitive; external contract IDs retain exact case.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "2.4",
+      "option": "C",
+      "title": "Comments and documentation",
+      "design": "Support //, /* */ and /// documentation comments; plain text documentation exposed to language services.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "3.1",
+      "option": "C",
+      "title": "Integer types",
+      "design": "bool occupies one byte; signed and unsigned 8/16/32/64-bit integers; multiword operations emitted only as needed.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "3.2",
+      "option": "B",
+      "title": "Type inference",
+      "design": "Default integer int16, widen to int32/int64 as necessary; explicit annotations; variable type fixed at declaration.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "3.3",
+      "option": "B",
+      "title": "Safe implicit conversion",
+      "design": "Implicit conversions only when range-preserving; constants adapt if representable; lossy conversion explicit. Proposed common arithmetic type holds both full operand ranges, at least 16 bits; int16+uint16→int32, uint8+uint8→uint16, int64+uint64 error; contextual literal adaptation. Exact casts and compound assignment open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "3.4",
+      "option": "B",
+      "title": "Fixed point",
+      "design": "Fixed-point arithmetic; no initial floating point support.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "3.5",
+      "option": "A",
+      "title": "Decimal fixed point",
+      "design": "Decimal scaling rather than binary fractional scaling.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "3.6",
+      "option": "C",
+      "title": "Configurable precision",
+      "design": "Default three decimal digits; fixed16/32/64 with optional precision e.g. fixed16<1>; smallest default width >=16 fitting literal. Valid scale bounds open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "3.7",
+      "option": "C",
+      "title": "Rounding",
+      "design": "Truncate toward zero by default; explicit Round/Floor/Ceil etc.; compile-time and runtime numeric semantics align; avoid premature precision loss before explicit rounding.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "4.1",
+      "option": "C",
+      "title": "Extensible units",
+      "design": "Automatically available standard dimension/unit library; custom dimensions and units; compile-time abstraction only.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "4.2",
+      "option": "C",
+      "title": "Base units and widths",
+      "design": "Fixed base unit per dimension, selectable integer width e.g. Distance<int16> in mm; infer larger widths where needed; ABI narrowing rules open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "4.3",
+      "option": "B",
+      "title": "Declared dimension algebra",
+      "design": "Explicit dimensional relations, inverses when unambiguous; no automatic creation of undeclared dimensions.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "4.4",
+      "option": "B",
+      "title": "Explicit unit conversion",
+      "design": "Method-like .In(cm), .Raw, constructor Distance(203, cm); no implicit conversion to dimensionless number; return type and rounding details open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "4.5",
+      "option": "B",
+      "title": "Standard robotics/physics/electronics units",
+      "design": "Standard dimensions and units; exact base units, relation list and representations to formalize. Timestamp distinct from Duration; PowerRatio distinct from physical Power.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "5.1",
+      "option": "C",
+      "title": "Definite assignment",
+      "design": "Uninitialized local variables permitted with compile-time definite assignment; no hidden zeroing or runtime check; global constant initialization.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "5.2",
+      "option": "B",
+      "title": "Lexical scope",
+      "design": "Block scope; no shadowing visible symbols including globals, parameters and components; independent scopes may reuse names.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "5.3",
+      "option": "C",
+      "title": "const, let, var",
+      "design": "const compile-time constant; let immutable binding initialized at declaration; var mutable, may initialize later; no implied hardware protection.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "5.4",
+      "option": "B",
+      "title": "Static locals",
+      "design": "static var persists across calls, constant initializer in image, block scope; reset preserves, reload resets; storage chosen according to semantics.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "5.5",
+      "option": "B",
+      "title": "Explicit RAM addresses",
+      "design": "Automatic placement by default; optional fixed address for global/static; overlap and reservations checked; no ordinary register binding.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "6.1",
+      "option": "D",
+      "title": "Wraparound arithmetic",
+      "design": "Runtime integer wraparound by default; explicit Checked/Saturate forms; constant overflow normally diagnostic; ABI validation separate; optional optimizer folding must preserve runtime semantics.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "6.2",
+      "option": "A",
+      "title": "Division by type",
+      "design": "Integer division truncates, fixed-point division retains specified precision; same-dimension ratio fixed dimensionless; no power operator initially, math library; constant division by zero error, actual runtime division zero processor fault.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "6.3",
+      "option": "B",
+      "title": "Boolean logic",
+      "design": "Strict bool and/or/not/xor; and/or short circuit, xor evaluates both; left-to-right.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "6.4",
+      "option": "C",
+      "title": "Bitwise operators and helpers",
+      "design": "& | ^ ~ << >>, GetBit/SetBit/ClearBit/FlipBit and bit property assignment; bit 0 LSB; signed right arithmetic, unsigned logical; .Raw for quantities/fixed; binary/hex separators; dynamic index and shift bounds open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "6.5",
+      "option": "C",
+      "title": "Compound assignment",
+      "design": "Compound assignment and standalone postfix ++/--; ++/-- integer only; no assignment expressions; target evaluated once; narrowing rules open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "6.6",
+      "option": "B",
+      "title": "Evaluation and effects",
+      "design": "Left-to-right arguments; preserve observable operations and ordering, no elimination/duplication; pure computations optimizable; timing not identical across profiles; argument evaluated once.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "6.7",
+      "option": "B",
+      "title": "Operators and precedence",
+      "design": "% reserved for percent unit; mod and mod= remainder. Proposed precedence: grouping, member/index/call, unary +/-/~, */mod, +-, shifts, &, ^, |, relational, equality, not, and, xor, or; binary left associative.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.1",
+      "option": "C",
+      "title": "Conditional expression",
+      "design": "if/else if/else statements and value expressions; else mandatory for value form; compatible result types.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.2",
+      "option": "C",
+      "title": "Loops",
+      "design": "while, loop, repeat { } until condition; no hidden waits.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.3",
+      "option": "B",
+      "title": "Counted repeat",
+      "design": "repeat n as i, optional read-only index starts zero; n evaluated once; negative constant error, negative dynamic zero; optional unroll.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.4",
+      "option": "B",
+      "title": "Range and array iteration",
+      "design": "Inclusive for i in 1..10 step 2; array iteration for value in values as i; read-only iteration bindings; bounds and step once; default +1 integer; fixed/dimension explicit step; zero invalid, wrong direction zero iterations; no overflow-induced infinite loop; no C-style for.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.5",
+      "option": "C",
+      "title": "Named loops",
+      "design": "Named loops, break/continue optional label and if condition; target enclosing loop only.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.6",
+      "option": "C",
+      "title": "Match",
+      "design": "Statement/expression match with constant cases, multiple values/ranges, no overlap/fallthrough; subject once; default required when expression not exhaustive; compiler chooses implementation.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.7",
+      "option": "B",
+      "title": "Restricted goto",
+      "design": "Labels forward/backward, conditional goto; same function; no entering blocks or bypassing initialization; no raw-address goto.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "7.8",
+      "option": "C",
+      "title": "Return and halt",
+      "design": "Return from function or main; halt entire program; conditional forms; stopping drive remains separate.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.1",
+      "option": "C",
+      "title": "Functions",
+      "design": "Top-level function with explicit parameters and return type when needed; expression or block body; forward references, no nested functions.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.2",
+      "option": "C",
+      "title": "Parameter modes",
+      "design": "Value, in, ref, out; exact reference types; explicit ref/out at callsite; out definitely assigned on normal return; reference lifetime call; in read-only, let only in.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.3",
+      "option": "C",
+      "title": "Multiple return values",
+      "design": "Named tuples and destructuring with discard; no runtime metadata; registers or caller result area.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.4",
+      "option": "C",
+      "title": "Named and default arguments",
+      "design": "Named arguments name: value, compile-time constant defaults; positional before named; evaluate in source order; no ref/out defaults.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.5",
+      "option": "C",
+      "title": "Static overloads",
+      "design": "Type/count/dimension/parameter mode overloads if unambiguous; exact match preferred; not solely return type or parameter name; safe conversion rules and ambiguity diagnostics.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.6",
+      "option": "C",
+      "title": "Generic functions",
+      "design": "Constraints and const parameters; monomorphize only used specializations; merge equivalent code when safe; constraint taxonomy and Numeric vs Quantity distinction open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.7",
+      "option": "C",
+      "title": "Recursion",
+      "design": "Optional maxdepth, checked if not provable; unknown stack warning; tail-call optimization only preserving depth contract.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.8",
+      "option": "C",
+      "title": "Inlining",
+      "design": "Automatic inline, explicit inline required and noinline prevents expansion; constant evaluation still allowed; no infinite recursive inline.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "8.9",
+      "option": "B",
+      "title": "Typed function references",
+      "design": "16-bit code address on AVM; typed signature, no closures/anonymous functions/null/raw conversion in normal safe model; known targets may optimize; address-taken functions preserved.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.1",
+      "option": "C",
+      "title": "Compile-time definitions",
+      "design": "Typed parametrizable define constructs; no runtime component objects.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.2",
+      "option": "C",
+      "title": "General intrinsics",
+      "design": "In/Out/Sys, Load8/16, Store8/16, AddressOf, GetSP, SetSP, Nop; raw status; unsafe for risky operations; compiler knows no robot semantics.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.3",
+      "option": "C",
+      "title": "Properties",
+      "design": "Full get/set blocks and expression accessors, const/indexed properties; no hidden cache/backing storage; implicit value setter parameter; compound getter/setter once; no ref property.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.4",
+      "option": "C",
+      "title": "Methods and static branching",
+      "design": "Full methods, automatic/explicit inline, const if compile-time specialization also outside defines; discarded branch syntactically valid but need not bind/typecheck for target.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.5",
+      "option": "C",
+      "title": "Capability parameters",
+      "design": "Const/type/component/capability parameters; static capability contracts, e.g. DistanceReader property Distance.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.6",
+      "option": "C",
+      "title": "Component composition",
+      "design": "Hierarchy, public default/private, expose aliases and shared subcomponents; no cycles, inheritance or dynamic creation.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.7",
+      "option": "C",
+      "title": "Effects",
+      "design": "Automatic effects analysis, verified pure, volatile preserves actual memory access; unknown conservative; pure may still fault.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.8",
+      "option": "C",
+      "title": "Inline assembly",
+      "design": "Explicit input/output/clobber registers and flags, read/clobber memory, volatile; verify contracts where possible; unsafe for raw memory/stack/code; preserve compiler assumptions.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "9.9",
+      "option": "C",
+      "title": "Namespaces and libraries",
+      "design": "Namespaces/import aliases; versioned local libraries, locked dependencies; no initial package registry/dynamic loading; Core/Units automatic, specialized explicit; dead code stripped; proposed .act/.def/.robot/.asm/.avmi/.map.json and manifests.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.1",
+      "option": "B",
+      "title": "Programming profile",
+      "design": "Full robot programming profile distinct from physical model; no ground truth.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.2",
+      "option": "C",
+      "title": "Robot profile formats",
+      "design": "Declarative .robot plus normalized structured model/API/JSON export; game profile authoritative generated read-only; physical developer-maintained.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.3",
+      "option": "B",
+      "title": "Processor profile",
+      "design": "Processor/ISA/clock/RAM/reservations/stack budget; AVM16 only initially, extensible backend architecture.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.4",
+      "option": "C",
+      "title": "Component identity",
+      "design": "Stable identity distinct from name/address; explicit or automatic addresses where ABI permits; preserve existing fixed ABI addresses; aliases not duplicated components.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.5",
+      "option": "C",
+      "title": "Capability requirements",
+      "design": "Implicit requirements plus requires, optional and const if available; compile-time capability presence not current health; compileError proposed.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.6",
+      "option": "C",
+      "title": "Calibration",
+      "design": "Distinguish nominal, calibrated, dynamically estimated and hidden ground truth; calibration profile or firmware; no truth leakage.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.7",
+      "option": "C",
+      "title": "Programming policy",
+      "design": "Separate physical profile and programming policy; source/library/runtime policy and trusted definitions; enforcement beyond compiler; no self-changing policy.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.8",
+      "option": "B",
+      "title": "Binary compatibility",
+      "design": "Actual dependency manifest; no dynamic binding; conservative raw access; RAM change only if actual layout/stack assumptions allow; timing may differ.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "10.9",
+      "option": "C",
+      "title": "Build provenance",
+      "design": "Deterministic hashes of normalized profile, source, image, compiler, assembler, ISA/ABI, libraries, settings and policy; compare dependencies before load; .build.json/.report.json; AVMI unchanged; hashes not authentication.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.1",
+      "option": "C",
+      "title": "Default error handling",
+      "design": "Automatic failure abort with safe release unless explicit try result; no traditional exceptions.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.2",
+      "option": "C",
+      "title": "Typed Result",
+      "design": "Generic Result<T,E> / Result<E>, Success/Status/Value with flow validity, explicit ValueOr, error details, no heap.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.3",
+      "option": "C",
+      "title": "Sensor states",
+      "design": "Preserve NoReturn/Stale/Unavailable etc.; no automatic substitute; ordinary property handles failures, try inspects; IsClear only when contract supports reliable no-return semantics.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.4",
+      "option": "B",
+      "title": "Motion result",
+      "design": "Detailed start vs terminal status, ID, progress and elapsed (optional/clipped flags); no automatic resume.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.5",
+      "option": "C",
+      "title": "Error propagation",
+      "design": "Postfix ? or throws typed error, compatible propagation; try local; ordinary returns, no unwinding; main unhandled halt.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.6",
+      "option": "B",
+      "title": "Explicit recovery",
+      "design": "Retry/recovery standard library; explicit maximum attempts, filters/delay optional; no implicit retry/rollback or reset of E-stop.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.7",
+      "option": "B",
+      "title": "Recoverable vs terminal faults",
+      "design": "Detect recoverable program errors before processor fault e.g. Checked/TryGet; actual AVM faults terminal; no interrupt vectors.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.8",
+      "option": "C",
+      "title": "Independent safety",
+      "design": "Independent safety plus optional programmable watchdogs/limits; mandatory safety cannot be weakened; no automatic E-stop reset or hidden navigation intelligence; firmware support needed.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "11.9",
+      "option": "C",
+      "title": "Diagnostics",
+      "design": "External and programmable diagnostics/assertions, explicit sized logs; no cost if unused; source mapping best effort; assertions not removed unless proven safe.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.1",
+      "option": "C",
+      "title": "Blocking and nonblocking operations",
+      "design": "Blocking default; start/await alternatives; no threads; start and final error separate.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.2",
+      "option": "A",
+      "title": "Operation handles",
+      "design": "Copyable typed u64 IDs; no auto cancel at scope; warn lost handles; Poll snapshot; firmware release at program end; epoch validity open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.3",
+      "option": "B",
+      "title": "Concurrent operation ownership",
+      "design": "Exclusive resource ownership; independent operations concurrent, Busy on conflict, no implicit replacement/queue; all-or-none multi-resource admission.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.4",
+      "option": "C",
+      "title": "Clocks",
+      "design": "Monotonic u64 ms standard; CPU cycles/frequency and optional RTC/GPS/network; separate domains/epochs; freeze stops time, suspend CPU while world clock advances.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.5",
+      "option": "C",
+      "title": "Timers",
+      "design": "Library timers and periodic strategies Skip default, CatchUp/Drift/Fail; no background execution; polling consumes AVM cycles; no required new ISA.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.6",
+      "option": "B",
+      "title": "Cooperative events",
+      "design": "on rising/falling/changed/while and explicit ProcessEvents checkpoints; baseline sample, declaration order, no reentry/queue/interrupt; can miss transitions; blocking wait processes only if explicit.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.7",
+      "option": "B",
+      "title": "Cooperative tasks",
+      "design": "Static stackless state machines, shared stack; yield/sleep/await permitted suspension points; no dynamic tasks/preemption; no scheduler if unused; blocking wait may block all; nested suspension/lifetimes open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.8",
+      "option": "C",
+      "title": "Scheduling diagnostics",
+      "design": "Static priorities Low/Normal/High, round robin within priority; optional period/deadline/cycle budget soft realtime; report at checkpoints, no preemption; starvation rules open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "12.9",
+      "option": "C",
+      "title": "Recording and replay",
+      "design": "Seeded separate PRNG streams; deterministic AVM given same state/inputs; world replay/program replay/trace external, record physical ABI inputs/outputs/timing/start state/mutations; detect divergence; no cross-platform physics bit-identical guarantee.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.1",
+      "option": "C",
+      "title": "Arrays and views",
+      "design": "Fixed multidimensional arrays and slices; contiguous, first index fastest; fixed Length compile-time, Size bytes; value copies, explicit refs; bounds checks unless proven; view lifetime; address+length representation illustrative.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.2",
+      "option": "C",
+      "title": "Generic structs",
+      "design": "Value semantics, methods/properties, const type params; implicit self, no mutation on let; nested/arrays, no direct recursive value; visibility and constant default fields; scalar replacement.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.3",
+      "option": "C",
+      "title": "Enums and typed flags",
+      "design": "Explicit representation; flags unsigned, no implicit int, Raw and validated explicit cast; smallest enum width; helpers; no automatic bitpacking.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.4",
+      "option": "C",
+      "title": "UTF-8 text",
+      "design": "Const strings, fixed String<N> byte capacity, StringView address+length; no implicit truncation or splitting codepoint, no dynamic growth; text library; case-sensitive contents, no normalization.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.5",
+      "option": "C",
+      "title": "Memory layout",
+      "design": "Little endian, declaration order, standard alignment up to 2 on AVM; packed, explicit offsets/alignment; bitfields LSB first; raw unions unsafe when bypassing validity; SizeOf/AlignOf/OffsetOf; no automatic reorder/pack; bitfield overflow open.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.6",
+      "option": "C",
+      "title": "Typed pointers",
+      "design": "Ptr<T> 2 bytes, unsafe arithmetic/raw casts etc.; nullable explicit separate representation, address zero valid; lifetime/alias analysis, readonly pointer; no address of bitfield.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.7",
+      "option": "B",
+      "title": "Explicit allocation",
+      "design": "MemoryPool/Arena/Heap libraries with static reservations; explicit Free, typed allocation error; no implicit global heap/GC/ARC; use-after-free not always detectable.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.8",
+      "option": "C",
+      "title": "Protection profiles",
+      "design": "Unchecked policy-gated explicit unsafe, Standard default dynamic bounds/stack/nullable checks, Hardened extra canaries/diagnostics; static checks always; eliminate proven redundant checks; no actual hardware isolation implied.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "13.9",
+      "option": "C",
+      "title": "Symbolic code and resilience",
+      "design": "Unsafe self-modification, symbolic Code.RegionOf/Checksum, CRC16/32, Memory.Compare/Copy, Redundant/Verified library concepts; preserve addressable code, no merging mutable functions, conservative effects; no automatic repair or recovery from terminal faults.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "conversation_summary"
+    },
+    {
+      "id": "14.1",
+      "option": "C",
+      "title": "Multiple IR levels",
+      "design": "AST→typed HIR→MIR control/data/effects→LIR machine/register/stack→ActASM→existing assembler→AVMI; inspectable IR; no alternative runtime.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.2",
+      "option": "C",
+      "title": "Optimization profiles and settings",
+      "design": "Debug, Balanced default, Size, Speed, Memory; individual optimization settings and soft resource targets; hard limits in profile/policy; protection independent; no semantic change or guaranteed global optimum; record settings.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.3",
+      "option": "C",
+      "title": "Compile-time programming",
+      "design": "Pure function evaluation, explicit const function compile-time only, const arguments, precomputed data and specialization; deterministic bounded steps/recursion/temp memory/specializations; mandatory failure diagnostic, optional fallback runtime; no IO/clock/volatile; seeded pure random possible; numeric semantics preserved.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.4",
+      "option": "C",
+      "title": "Global and interprocedural analysis",
+      "design": "Whole program dataflow, SSA or equivalent, constant/copy propagation, DCE/DSE/CSE, reachability, scalar replacement, escape/alias analysis; preserve faults, effects, fixed locations, code references and unsafe contracts; unused libraries stripped.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.5",
+      "option": "C",
+      "title": "Cost-based register allocation",
+      "design": "Liveness, reuse, spilling, multiword, rematerialization, call-aware allocation, profile-specific costs; R7 status role at host calls not permanent reservation; no ordinary register bindings; linear scan initial proposal, advanced strategies later.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.6",
+      "option": "C",
+      "title": "Function ABI and specialized calls",
+      "design": "Versioned stable standard for indirect/external calls; optimized private conventions when all callers known; firmware ABI unchanged; register args preferred, stack overflow args, low word first, caller result area for large values; no mandatory frame pointer. Proposed R0–R3 args/returns, R4–R6 callee-saved, R7 caller-saved; exact ABI pending verification; SYS may clobber all.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.7",
+      "option": "C",
+      "title": "Cost-based instruction selection",
+      "design": "Verified peephole rules, alternative instruction sequences, bounded superoptimization (may be offline), shared ISA machine-readable metadata for encoding/cycles/registers/flags/effects/faults; preserve semantics; tests not proof by themselves.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.8",
+      "option": "C",
+      "title": "Memory layout control",
+      "design": "Automatic deterministic placement and reuse, named regions, explicit data/code addresses, constant merging only if identity safe, block layout, reserved regions and mutable code contracts; reject overlaps; full memory map; no runtime relocation; dense AVMI holes affect image length.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "14.9",
+      "option": "C",
+      "title": "Reports and verification",
+      "design": "Exact vs estimated vs measured metrics; per-function size/cycles, stack/spills, optimization explanations, dependencies; semantic/IR/optimization/machine/execution verification, differential testing with controlled inputs, performance regression; reports .report/.memory/.verify.json and IR dumps proposed; no claim of general correctness or identical physical timing.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.1",
+      "option": "C",
+      "title": "Multi-level debugging",
+      "design": "ActScript/HIR/MIR/LIR/ActASM/AVM/hardware views of one actual execution; no interpreter; source mapping best effort; optimized out vs reconstructed; original image vs live RAM; external symbols; physical capability dependent.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.2",
+      "option": "C",
+      "title": "System breakpoints",
+      "design": "Source/instruction/conditional, memory read/write/change, register, hit count, one-shot, tracepoint, sensor/status/operation/timing/task/fault/world events; no patching or AVM cycles in simulator; side-effect-free inspection, no hidden sensor calls; source of memory change where known; ground truth external.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.3",
+      "option": "C",
+      "title": "Reverse debugging",
+      "design": "Instruction/source/over/out/operation/task stepping, independent physics/time/CPU control; Freeze preserves state, Suspend releases drive, E-stop independent; reverse steps/continue, checkpoints, instruction/program/world history, branch timelines, external changes recorded; off/ring/checkpoints/full/adaptive proposed; exact world restore dependent on physics internals; physical world cannot rewind.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.4",
+      "option": "C",
+      "title": "Memory history and references",
+      "design": "Typed and raw views, units/hex/decimal/binary, structs/arrays/pointers/slices, custom typed views, alias analysis when known, history and last writer within trace, snapshot diff, allocator views if available; distinguish unavailable/reconstructed/optimized out/out of scope/invalid/stale/unknown; no invented values or implicit IO.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.5",
+      "option": "C",
+      "title": "Experiment and fault injection",
+      "design": "Typed/raw edits, CPU/register/flags/PC/SP/RAM/code patches, controlled hot reload with compatibility checks; reproducible external experiments and seed/schedule, sensor/motor/firmware/comms/power/physics faults; record interventions and branch histories; policy-gated; independent physical safety not bypassable; no auto runtime or AVMI changes for reload.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.6",
+      "option": "C",
+      "title": "Custom visualizers",
+      "design": "Standard list/tree plus grid/heatmap/chart/scatter/vector/path/state/graph/bitfield/queue/gauge; declarative type/generic-bound reusable library visualizers, multiple views, snapshot/timeline comparison/export; external truth comparison, no robot function execution or mandatory metadata; .vis proposed, robust to bad data; physical instrumentation may cost resources.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.7",
+      "option": "C",
+      "title": "System profiling",
+      "design": "Exact simulator cycle/instruction counts, self/inclusive function metrics, source mapping/inlined attribution, flame graphs/coverage, stack high-water/memory access/pools, tasks/deadlines, firmware/sensor/motor/resource/physics metrics, energy only measured or modeled; compare builds/runs/hardware, regression/export; configurable counters/sampling/detail/trace; host overhead distinct from AVM cycles.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.8",
+      "option": "C",
+      "title": "Shared language services and cards",
+      "design": "Authoritative ActScript text, two-way non-destructive card/text editing where representable, generic code cards, preserve comments/format and invalid code, shared undo; robot-aware completion, signatures, hover, references, rename/refactor, diagnostics/quick fixes/format; common frontend independent of Godot, LSP and proposed DAP, CLI/AI; library .card metadata not new semantics or runtime.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "15.9",
+      "option": "C",
+      "title": "Automated development platform",
+      "design": "Unit/processor/integration/simulation/robustness/performance/hardware tests using actual compiled AVM for executable code; headless, test matrices, parallel independent runs, seed/provenance, failure replay, external ground truth assertions, CLI/CI, structured reports; deployment discover/inspect/validate/upload/verify/activate/start/rollback where supported; no motion after upload, physical safety; formats and CLI proposed.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "16.1",
+      "option": "C",
+      "title": "Full target specification incremental implementation",
+      "design": "Keep all design choices as target; small vertical working compiler increments; unsupported feature diagnostics, no temporary incompatible semantics; independent versioning of language/compiler/libraries/Studio/simulation/hardware; feature registry and conformance gates.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "16.2",
+      "option": "C",
+      "title": "Normative and machine-readable specification",
+      "design": "Formal grammar, stable rule IDs, MUST/MUST NOT/SHOULD/MAY, contracts, positive/negative reference cases, diagnostics and traceability; English proposed; distinguish specified/implementation-defined/unspecified/invalid; no silent semantics changes; accepted not necessarily specified/implemented/verified.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "16.3",
+      "option": "C",
+      "title": "Layered versioned libraries",
+      "design": "Language→intrinsics→Core/Units automatic→explicit standard libraries→hardware→robotics→application; no robot knowledge in compiler; source libraries preferred, low-level allowed; lock versions/capabilities; no implicit precision degradation; advanced robotics optional for language 1.0; tooling external.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "16.4",
+      "option": "C",
+      "title": "Technical review and owner decisions",
+      "design": "Codex consolidates and reviews actual repository before implementation; editorial and already implied clarifications with rationale allowed, technical options documented; new semantics/conflicts/architecture changes require owner approval; investigate uncertainties, defer nonblocking issues without foreclosing architecture.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    },
+    {
+      "id": "16.5",
+      "option": "C",
+      "title": "Versioned handover and gates",
+      "design": "Complete decision register, spec/architecture/open issues/examples/conformance/roadmap/Codex brief; phase 0.7.0 review only; then 0.7.x vertical compiler increments; each gate spec→implementation→verification→regression→report→owner acceptance; adapt existing repo structure; no automatic ISA/firmware changes.",
+      "status": "accepted_design",
+      "normative_status": "pending_review",
+      "implementation_status": "not_verified",
+      "source_basis": "visible_design_exchange"
+    }
+  ]
+}

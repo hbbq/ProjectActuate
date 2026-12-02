@@ -1,0 +1,186 @@
+[
+  {
+    "id": "NUM-01",
+    "decisions": "3.2,3.3,6.1,6.5",
+    "priority": "P0",
+    "question": "Arithmetic promotion, literal typing, compound narrowing, checked/saturate behavior, explicit casts",
+    "nextAction": "Resolve before first arithmetic slice; owner approves new rules.",
+    "status": "open"
+  },
+  {
+    "id": "NUM-02",
+    "decisions": "3.4–3.7,6.2,6.4",
+    "priority": "P1",
+    "question": "Fixed scales, intermediate width, signed remainder, shifts beyond width and dynamic bit bounds",
+    "nextAction": "Define before respective feature; distinguish AVM low-nibble shifts from language widths.",
+    "status": "open"
+  },
+  {
+    "id": "UNIT-01",
+    "decisions": "4.1–4.5",
+    "priority": "P1",
+    "question": "Sub-base values (0.5mm), fixed-point quantities, conversion result types, rational unit algebra, precision and ABI saturation",
+    "nextAction": "Owner decision before unit lowering.",
+    "status": "open"
+  },
+  {
+    "id": "CONST-01",
+    "decisions": "6.1,14.3",
+    "priority": "P0",
+    "question": "Required constant overflow vs optional folding of runtime wraparound; fault preservation and evaluator budget",
+    "nextAction": "Define contexts explicitly, profile-independent.",
+    "status": "open"
+  },
+  {
+    "id": "SYNTAX-01",
+    "decisions": "2.1–2.4,6.7",
+    "priority": "P0",
+    "question": "Lexing, newline continuation, reserved words, identifier alphabet/case, literal syntax and grammar ambiguities",
+    "nextAction": "Formalize before parser slice; owner review semantic gaps.",
+    "status": "open"
+  },
+  {
+    "id": "FLOW-01",
+    "decisions": "5.1,7.3–7.7,13.1",
+    "priority": "P1",
+    "question": "Definite assignment for partial arrays/out, goto scope, dynamic zero step, range overflow, index bounds",
+    "nextAction": "Specify before relevant control/data feature.",
+    "status": "open"
+  },
+  {
+    "id": "ERROR-01",
+    "decisions": "9.3,11.1–11.9,12.1",
+    "priority": "P1",
+    "question": "try/?/throws contracts, typed error conversions, status propagation, safe release, actual terminal fault",
+    "nextAction": "Review adapter and firmware; owner approves behavior.",
+    "status": "open"
+  },
+  {
+    "id": "ABI-01",
+    "decisions": "8.2–8.9,14.6",
+    "priority": "P1",
+    "question": "Function ABI register allocation, word extension, stack order/cleanup, hidden results, tuples, refs, flags, recursion budget",
+    "nextAction": "Verify against ISA; freeze before ordinary calls.",
+    "status": "open"
+  },
+  {
+    "id": "GEN-01",
+    "decisions": "8.6,13.2",
+    "priority": "P2",
+    "question": "Generic constraint taxonomy, Numeric vs Quantity, overload resolution, specialization merging",
+    "nextAction": "Formalize before generics.",
+    "status": "open"
+  },
+  {
+    "id": "TASK-01",
+    "decisions": "12.6–12.8",
+    "priority": "P2",
+    "question": "Stackless nested suspension, ref lifetimes, scheduler starvation, blocking waits and event reentry",
+    "nextAction": "Prepare IR contracts early; owner resolves before tasks.",
+    "status": "open"
+  },
+  {
+    "id": "TIME-01",
+    "decisions": "12.2–12.5",
+    "priority": "P1",
+    "question": "Operation epoch/stale handle rules, clock domains, timer overflow, actual firmware concurrent resource support",
+    "nextAction": "Review existing contract; no assumption current firmware supports all future concurrency.",
+    "status": "open"
+  },
+  {
+    "id": "MEM-01",
+    "decisions": "10.7,13.5–13.9",
+    "priority": "P1",
+    "question": "Bitfield overflow, union validity, pointer null encoding/lifetimes, allocator metadata, actual runtime isolation",
+    "nextAction": "Distinguish compiler checks from enforcement; owner decision.",
+    "status": "open"
+  },
+  {
+    "id": "OPT-01",
+    "decisions": "9.7–9.8,13.9,14.4–14.8",
+    "priority": "P1",
+    "question": "Alias/effect contracts, mutable code vs optimization, retained identities, flags and fault equivalence",
+    "nextAction": "Conservative until proven; no arbitrary optimization across unknown writes.",
+    "status": "open"
+  },
+  {
+    "id": "ISA-01",
+    "decisions": "9.2,14.1,14.7",
+    "priority": "P0",
+    "question": "ISA source 1.0 vs assembler 1.1; verify current opcode table, loader and assembler integration",
+    "nextAction": "Read code and phase reports, run existing tests; no ISA changes without approval.",
+    "status": "open"
+  },
+  {
+    "id": "LAYOUT-01",
+    "decisions": "5.5,10.3,14.8",
+    "priority": "P1",
+    "question": "Dense initial image vs regions/reservations, stack sentinel, fixed code and relocation constraints",
+    "nextAction": "Validate actual loader and layout before fixed placement.",
+    "status": "open"
+  },
+  {
+    "id": "COST-01",
+    "decisions": "11–14",
+    "priority": "P1",
+    "question": "Hidden generated runtime cost, actual stack and multiword helpers, scheduler and checks",
+    "nextAction": "Report all emitted bytes/cycles; no zero-cost claim without measurement.",
+    "status": "open"
+  },
+  {
+    "id": "REPLAY-01",
+    "decisions": "12.9,15.3",
+    "priority": "P2",
+    "question": "Exact Jolt internal physics snapshots, external inputs, branching, cross-platform determinism",
+    "nextAction": "Investigate feasibility; label reconstruction vs exact restore.",
+    "status": "open"
+  },
+  {
+    "id": "HOT-01",
+    "decisions": "15.5",
+    "priority": "P2",
+    "question": "Safe patching, live return addresses/function pointers, inlined code, mutable image provenance",
+    "nextAction": "Reject uncertain patch; no automatic relocation.",
+    "status": "open"
+  },
+  {
+    "id": "TOOL-01",
+    "decisions": "15.1–15.9",
+    "priority": "P2",
+    "question": "Mapping optimized code, lossless cards, host overhead, physical transport/debug instrumentation, headless",
+    "nextAction": "Prototype separately; no new runtime.",
+    "status": "open"
+  },
+  {
+    "id": "ENERGY-01",
+    "decisions": "15.7",
+    "priority": "P2",
+    "question": "Energy model not defined; measured vs modeled",
+    "nextAction": "Do not invent model or report hypothetical values as measured.",
+    "status": "open"
+  },
+  {
+    "id": "SOURCE-01",
+    "decisions": "1–16",
+    "priority": "P0",
+    "question": "Full original transcript not available for steps 1–13; exact labels and example coverage unverified",
+    "nextAction": "Reconcile against owner-provided export; retain differences, obtain signoff.",
+    "status": "open"
+  },
+  {
+    "id": "LIB-01",
+    "decisions": "16.3",
+    "priority": "P2",
+    "question": "Exact core/standard module APIs, precision contracts and capability dependency semantics",
+    "nextAction": "Version contracts independently; do not silently define new behavior.",
+    "status": "open"
+  },
+  {
+    "id": "PHYSICAL-01",
+    "decisions": "10.8,11.8,15.9",
+    "priority": "P2",
+    "question": "ESP32 runtime, transport, watchdog independence, binary/timing compatibility",
+    "nextAction": "Validate on hardware in later phase; no safety guarantees from simulator.",
+    "status": "open"
+  }
+]

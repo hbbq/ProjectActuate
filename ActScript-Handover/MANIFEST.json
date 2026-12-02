@@ -1,0 +1,150 @@
+{
+  "baseline": "design-handover-0.1",
+  "decisionCount": 117,
+  "sectionCounts": {
+    "1": 4,
+    "2": 4,
+    "3": 7,
+    "4": 5,
+    "5": 5,
+    "6": 7,
+    "7": 8,
+    "8": 9,
+    "9": 9,
+    "10": 9,
+    "11": 9,
+    "12": 9,
+    "13": 9,
+    "14": 9,
+    "15": 9,
+    "16": 5
+  },
+  "openIssueCount": 23,
+  "files": [
+    {
+      "path": "ARCHITECTURE.md",
+      "bytes": 2502,
+      "sha256": "e0546738f1b057e41207e09292310eb8c093e9bf403aa055d4c8632f152db611"
+    },
+    {
+      "path": "CODEX_PHASE_0.7.0.md",
+      "bytes": 4758,
+      "sha256": "78693d53f421dd9beaf2cd44b0c1fbd4ec8ca3341856b1e69eb975278e81ff52"
+    },
+    {
+      "path": "CONFORMANCE.md",
+      "bytes": 1580,
+      "sha256": "8ba8a243a43e5073d1d19a6898c72b7536db2a2781a318ddd686af6fe13160bd"
+    },
+    {
+      "path": "DESIGN_DECISIONS.md",
+      "bytes": 26748,
+      "sha256": "405c4fdd0d2a81c88790f3811749e45dac4d2837f1b16f4ac3e03d9d97686bc8"
+    },
+    {
+      "path": "IMPLEMENTATION_ROADMAP.md",
+      "bytes": 2160,
+      "sha256": "5f6908e8b2156ffd00ad8c5eb9fd0ebbd15c37418c5b06b6bb4eb2a03a15d4b9"
+    },
+    {
+      "path": "LANGUAGE_DESIGN.md",
+      "bytes": 17656,
+      "sha256": "ffbfe72950fd2c2261114d0b9f49072ea8a2d4de5d2b83197b80d069ac7863f5"
+    },
+    {
+      "path": "OPEN_ISSUES.md",
+      "bytes": 5730,
+      "sha256": "5d21185d4734bf55c487d605eea45b3452c7a1ef997c120ff50545e9e96785d2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1910,
+      "sha256": "2a6b7affb6115a92d0fed89d4e055b735a944c9d4e99d7afeea03f1a73583cc6"
+    },
+    {
+      "path": "STANDARD_LIBRARY.md",
+      "bytes": 2148,
+      "sha256": "38bd9482157291a543cd43db14e6c37916163f6138e3d0f3fde44d63984a96e0"
+    },
+    {
+      "path": "TOOLING.md",
+      "bytes": 4373,
+      "sha256": "c1994f8768d165f453654508ac14ede635f8469a6679d72d8087be4ed43b1675"
+    },
+    {
+      "path": "VISION.md",
+      "bytes": 1261,
+      "sha256": "a4d77a25eebd8e9a6b54725e517b1daa3a86ff4fed65bf99ba26d4507815c78f"
+    },
+    {
+      "path": "contracts/decisions.json",
+      "bytes": 54888,
+      "sha256": "48f8c9762d36168b7c1e1c2f54c619958dc7aaab1b513789cc3f385abdf3a317"
+    },
+    {
+      "path": "contracts/features.json",
+      "bytes": 39718,
+      "sha256": "bc8ad3a68fe324a8b27062ce07d502dd99aa6332e26e2a4c7ca98770196e34bd"
+    },
+    {
+      "path": "contracts/open-issues.json",
+      "bytes": 7060,
+      "sha256": "990715816682c30932d2b9f569b2ea60f3997ae0760f7550c7b903a0485c0f90"
+    },
+    {
+      "path": "reference-cases/README.md",
+      "bytes": 2402,
+      "sha256": "030296f3b085429a883a8a69bbfec34c02cca3cc8556a6f3af6c1caaf5933d91"
+    },
+    {
+      "path": "source-baseline/ACTASM.md",
+      "bytes": 10266,
+      "sha256": "5bdcd6cc03655664243f7115f92e8fecbf2dbe3b1e078ff72a68e82ee98aaa4c"
+    },
+    {
+      "path": "source-baseline/AVM-16-DEMOS.md",
+      "bytes": 3082,
+      "sha256": "c71d716b255592b3228944b76ebaaf645e7b9280a34b97a8140277d72b620687"
+    },
+    {
+      "path": "source-baseline/AVM-16-ISA.md",
+      "bytes": 9861,
+      "sha256": "7ede55915982f1d6bd07a9a4fcac9521b5f7bc4a6cf5c4b3d5aa962e4a51916b"
+    },
+    {
+      "path": "source-baseline/AVM-16-ROBOT-ABI.md",
+      "bytes": 6136,
+      "sha256": "5ea38afa8f3e647261c4d5e0e2e788524e1836059ad67130457b3e610d6b10af"
+    },
+    {
+      "path": "source-baseline/PHASE-0.3-REPORT.md",
+      "bytes": 9915,
+      "sha256": "a35d515a45a1a016316f6f15dbe031ee207f3ba5db8739636cb5664da73a89b2"
+    },
+    {
+      "path": "source-baseline/PHASE-0.4-REPORT.md",
+      "bytes": 6650,
+      "sha256": "02cb4ffa0ae6ed946ed1969f3313952e2f00d15a80671372a4175fcfd2e170cb"
+    },
+    {
+      "path": "source-baseline/PHASE-0.5-REPORT.md",
+      "bytes": 8562,
+      "sha256": "4e94591af501cd15b4abfc6410c95d32368f4b788efc47eed2fe2b9a08539866"
+    },
+    {
+      "path": "source-baseline/PHASE-0.5.1-REPORT.md",
+      "bytes": 6989,
+      "sha256": "5931a2d58862c04bc9dff1d7dc581e2d426af5bfbdfaec5058cb182a59e99260"
+    },
+    {
+      "path": "source-baseline/PHASE-0.6-REPORT.md",
+      "bytes": 5951,
+      "sha256": "13739ce230e24b6b060f8063820e1140b425131c4f2057955b44024246d83c3c"
+    },
+    {
+      "path": "source-baseline/ROBOT-CONTRACT.md",
+      "bytes": 12351,
+      "sha256": "31e03134792c4cfa634c838d7845eeb99d3ac49ecac28a54d8a12892e21e51ac"
+    }
+  ]
+}

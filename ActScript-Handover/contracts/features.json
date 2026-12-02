@@ -1,0 +1,1527 @@
+{
+  "schemaVersion": 1,
+  "note": "Design-level tracking only; split into atomic features during review. No implementation status inferred.",
+  "features": [
+    {
+      "id": "AS-D-1.1",
+      "decisionIds": [
+        "1.1"
+      ],
+      "name": "Explicit main",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-1.2",
+      "decisionIds": [
+        "1.2"
+      ],
+      "name": "Separate robot profile",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-1.3",
+      "decisionIds": [
+        "1.3"
+      ],
+      "name": "Single execution",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-1.4",
+      "decisionIds": [
+        "1.4"
+      ],
+      "name": "Static initialization",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-2.1",
+      "decisionIds": [
+        "2.1"
+      ],
+      "name": "Statement separators",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-2.2",
+      "decisionIds": [
+        "2.2"
+      ],
+      "name": "Mandatory braces",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-2.3",
+      "decisionIds": [
+        "2.3"
+      ],
+      "name": "Case insensitive language",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-2.4",
+      "decisionIds": [
+        "2.4"
+      ],
+      "name": "Comments and documentation",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-3.1",
+      "decisionIds": [
+        "3.1"
+      ],
+      "name": "Integer types",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-3.2",
+      "decisionIds": [
+        "3.2"
+      ],
+      "name": "Type inference",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-3.3",
+      "decisionIds": [
+        "3.3"
+      ],
+      "name": "Safe implicit conversion",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-3.4",
+      "decisionIds": [
+        "3.4"
+      ],
+      "name": "Fixed point",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-3.5",
+      "decisionIds": [
+        "3.5"
+      ],
+      "name": "Decimal fixed point",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-3.6",
+      "decisionIds": [
+        "3.6"
+      ],
+      "name": "Configurable precision",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-3.7",
+      "decisionIds": [
+        "3.7"
+      ],
+      "name": "Rounding",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-4.1",
+      "decisionIds": [
+        "4.1"
+      ],
+      "name": "Extensible units",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-4.2",
+      "decisionIds": [
+        "4.2"
+      ],
+      "name": "Base units and widths",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-4.3",
+      "decisionIds": [
+        "4.3"
+      ],
+      "name": "Declared dimension algebra",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-4.4",
+      "decisionIds": [
+        "4.4"
+      ],
+      "name": "Explicit unit conversion",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-4.5",
+      "decisionIds": [
+        "4.5"
+      ],
+      "name": "Standard robotics/physics/electronics units",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-5.1",
+      "decisionIds": [
+        "5.1"
+      ],
+      "name": "Definite assignment",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-5.2",
+      "decisionIds": [
+        "5.2"
+      ],
+      "name": "Lexical scope",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-5.3",
+      "decisionIds": [
+        "5.3"
+      ],
+      "name": "const, let, var",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-5.4",
+      "decisionIds": [
+        "5.4"
+      ],
+      "name": "Static locals",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-5.5",
+      "decisionIds": [
+        "5.5"
+      ],
+      "name": "Explicit RAM addresses",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-6.1",
+      "decisionIds": [
+        "6.1"
+      ],
+      "name": "Wraparound arithmetic",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-6.2",
+      "decisionIds": [
+        "6.2"
+      ],
+      "name": "Division by type",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-6.3",
+      "decisionIds": [
+        "6.3"
+      ],
+      "name": "Boolean logic",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-6.4",
+      "decisionIds": [
+        "6.4"
+      ],
+      "name": "Bitwise operators and helpers",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-6.5",
+      "decisionIds": [
+        "6.5"
+      ],
+      "name": "Compound assignment",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-6.6",
+      "decisionIds": [
+        "6.6"
+      ],
+      "name": "Evaluation and effects",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-6.7",
+      "decisionIds": [
+        "6.7"
+      ],
+      "name": "Operators and precedence",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.1",
+      "decisionIds": [
+        "7.1"
+      ],
+      "name": "Conditional expression",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.2",
+      "decisionIds": [
+        "7.2"
+      ],
+      "name": "Loops",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.3",
+      "decisionIds": [
+        "7.3"
+      ],
+      "name": "Counted repeat",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.4",
+      "decisionIds": [
+        "7.4"
+      ],
+      "name": "Range and array iteration",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.5",
+      "decisionIds": [
+        "7.5"
+      ],
+      "name": "Named loops",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.6",
+      "decisionIds": [
+        "7.6"
+      ],
+      "name": "Match",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.7",
+      "decisionIds": [
+        "7.7"
+      ],
+      "name": "Restricted goto",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-7.8",
+      "decisionIds": [
+        "7.8"
+      ],
+      "name": "Return and halt",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.1",
+      "decisionIds": [
+        "8.1"
+      ],
+      "name": "Functions",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.2",
+      "decisionIds": [
+        "8.2"
+      ],
+      "name": "Parameter modes",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.3",
+      "decisionIds": [
+        "8.3"
+      ],
+      "name": "Multiple return values",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.4",
+      "decisionIds": [
+        "8.4"
+      ],
+      "name": "Named and default arguments",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.5",
+      "decisionIds": [
+        "8.5"
+      ],
+      "name": "Static overloads",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.6",
+      "decisionIds": [
+        "8.6"
+      ],
+      "name": "Generic functions",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.7",
+      "decisionIds": [
+        "8.7"
+      ],
+      "name": "Recursion",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.8",
+      "decisionIds": [
+        "8.8"
+      ],
+      "name": "Inlining",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-8.9",
+      "decisionIds": [
+        "8.9"
+      ],
+      "name": "Typed function references",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.1",
+      "decisionIds": [
+        "9.1"
+      ],
+      "name": "Compile-time definitions",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.2",
+      "decisionIds": [
+        "9.2"
+      ],
+      "name": "General intrinsics",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.3",
+      "decisionIds": [
+        "9.3"
+      ],
+      "name": "Properties",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.4",
+      "decisionIds": [
+        "9.4"
+      ],
+      "name": "Methods and static branching",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.5",
+      "decisionIds": [
+        "9.5"
+      ],
+      "name": "Capability parameters",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.6",
+      "decisionIds": [
+        "9.6"
+      ],
+      "name": "Component composition",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.7",
+      "decisionIds": [
+        "9.7"
+      ],
+      "name": "Effects",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.8",
+      "decisionIds": [
+        "9.8"
+      ],
+      "name": "Inline assembly",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-9.9",
+      "decisionIds": [
+        "9.9"
+      ],
+      "name": "Namespaces and libraries",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.1",
+      "decisionIds": [
+        "10.1"
+      ],
+      "name": "Programming profile",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.2",
+      "decisionIds": [
+        "10.2"
+      ],
+      "name": "Robot profile formats",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.3",
+      "decisionIds": [
+        "10.3"
+      ],
+      "name": "Processor profile",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.4",
+      "decisionIds": [
+        "10.4"
+      ],
+      "name": "Component identity",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.5",
+      "decisionIds": [
+        "10.5"
+      ],
+      "name": "Capability requirements",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.6",
+      "decisionIds": [
+        "10.6"
+      ],
+      "name": "Calibration",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.7",
+      "decisionIds": [
+        "10.7"
+      ],
+      "name": "Programming policy",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.8",
+      "decisionIds": [
+        "10.8"
+      ],
+      "name": "Binary compatibility",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-10.9",
+      "decisionIds": [
+        "10.9"
+      ],
+      "name": "Build provenance",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.1",
+      "decisionIds": [
+        "11.1"
+      ],
+      "name": "Default error handling",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.2",
+      "decisionIds": [
+        "11.2"
+      ],
+      "name": "Typed Result",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.3",
+      "decisionIds": [
+        "11.3"
+      ],
+      "name": "Sensor states",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.4",
+      "decisionIds": [
+        "11.4"
+      ],
+      "name": "Motion result",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.5",
+      "decisionIds": [
+        "11.5"
+      ],
+      "name": "Error propagation",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.6",
+      "decisionIds": [
+        "11.6"
+      ],
+      "name": "Explicit recovery",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.7",
+      "decisionIds": [
+        "11.7"
+      ],
+      "name": "Recoverable vs terminal faults",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.8",
+      "decisionIds": [
+        "11.8"
+      ],
+      "name": "Independent safety",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-11.9",
+      "decisionIds": [
+        "11.9"
+      ],
+      "name": "Diagnostics",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.1",
+      "decisionIds": [
+        "12.1"
+      ],
+      "name": "Blocking and nonblocking operations",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.2",
+      "decisionIds": [
+        "12.2"
+      ],
+      "name": "Operation handles",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.3",
+      "decisionIds": [
+        "12.3"
+      ],
+      "name": "Concurrent operation ownership",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.4",
+      "decisionIds": [
+        "12.4"
+      ],
+      "name": "Clocks",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.5",
+      "decisionIds": [
+        "12.5"
+      ],
+      "name": "Timers",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.6",
+      "decisionIds": [
+        "12.6"
+      ],
+      "name": "Cooperative events",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.7",
+      "decisionIds": [
+        "12.7"
+      ],
+      "name": "Cooperative tasks",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.8",
+      "decisionIds": [
+        "12.8"
+      ],
+      "name": "Scheduling diagnostics",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-12.9",
+      "decisionIds": [
+        "12.9"
+      ],
+      "name": "Recording and replay",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.1",
+      "decisionIds": [
+        "13.1"
+      ],
+      "name": "Arrays and views",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.2",
+      "decisionIds": [
+        "13.2"
+      ],
+      "name": "Generic structs",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.3",
+      "decisionIds": [
+        "13.3"
+      ],
+      "name": "Enums and typed flags",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.4",
+      "decisionIds": [
+        "13.4"
+      ],
+      "name": "UTF-8 text",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.5",
+      "decisionIds": [
+        "13.5"
+      ],
+      "name": "Memory layout",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.6",
+      "decisionIds": [
+        "13.6"
+      ],
+      "name": "Typed pointers",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.7",
+      "decisionIds": [
+        "13.7"
+      ],
+      "name": "Explicit allocation",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.8",
+      "decisionIds": [
+        "13.8"
+      ],
+      "name": "Protection profiles",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-13.9",
+      "decisionIds": [
+        "13.9"
+      ],
+      "name": "Symbolic code and resilience",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.1",
+      "decisionIds": [
+        "14.1"
+      ],
+      "name": "Multiple IR levels",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.2",
+      "decisionIds": [
+        "14.2"
+      ],
+      "name": "Optimization profiles and settings",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.3",
+      "decisionIds": [
+        "14.3"
+      ],
+      "name": "Compile-time programming",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.4",
+      "decisionIds": [
+        "14.4"
+      ],
+      "name": "Global and interprocedural analysis",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.5",
+      "decisionIds": [
+        "14.5"
+      ],
+      "name": "Cost-based register allocation",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.6",
+      "decisionIds": [
+        "14.6"
+      ],
+      "name": "Function ABI and specialized calls",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.7",
+      "decisionIds": [
+        "14.7"
+      ],
+      "name": "Cost-based instruction selection",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.8",
+      "decisionIds": [
+        "14.8"
+      ],
+      "name": "Memory layout control",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-14.9",
+      "decisionIds": [
+        "14.9"
+      ],
+      "name": "Reports and verification",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.1",
+      "decisionIds": [
+        "15.1"
+      ],
+      "name": "Multi-level debugging",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.2",
+      "decisionIds": [
+        "15.2"
+      ],
+      "name": "System breakpoints",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.3",
+      "decisionIds": [
+        "15.3"
+      ],
+      "name": "Reverse debugging",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.4",
+      "decisionIds": [
+        "15.4"
+      ],
+      "name": "Memory history and references",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.5",
+      "decisionIds": [
+        "15.5"
+      ],
+      "name": "Experiment and fault injection",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.6",
+      "decisionIds": [
+        "15.6"
+      ],
+      "name": "Custom visualizers",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.7",
+      "decisionIds": [
+        "15.7"
+      ],
+      "name": "System profiling",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.8",
+      "decisionIds": [
+        "15.8"
+      ],
+      "name": "Shared language services and cards",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-15.9",
+      "decisionIds": [
+        "15.9"
+      ],
+      "name": "Automated development platform",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-16.1",
+      "decisionIds": [
+        "16.1"
+      ],
+      "name": "Full target specification incremental implementation",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-16.2",
+      "decisionIds": [
+        "16.2"
+      ],
+      "name": "Normative and machine-readable specification",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-16.3",
+      "decisionIds": [
+        "16.3"
+      ],
+      "name": "Layered versioned libraries",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-16.4",
+      "decisionIds": [
+        "16.4"
+      ],
+      "name": "Technical review and owner decisions",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    },
+    {
+      "id": "AS-D-16.5",
+      "decisionIds": [
+        "16.5"
+      ],
+      "name": "Versioned handover and gates",
+      "designStatus": "accepted",
+      "specificationStatus": "pending_review",
+      "implementationStatus": "unknown",
+      "verificationStatus": "not_verified",
+      "normativeRuleIds": [],
+      "testIds": []
+    }
+  ]
+}

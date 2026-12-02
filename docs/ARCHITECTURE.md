@@ -36,6 +36,10 @@ The standalone ActASM library references the AVM instruction definitions and dec
 
 The laboratory keeps the editor buffer, latest successful assembly and loaded image separate. The CPU Source view uses the loaded debug map for original source context and the live decoder for current instructions. The reference robot ports and services are handwritten include definitions. They do not enter the generic assembler or decoder. [ActASM reference](ACTASM.md) · [Reference include](../examples/actasm/robot-abi-1.0.inc)
 
+## ActScript milestone 0.1
+
+The standalone ActScript library parses one source file, binds int16 locals and globals into typed HIR, lowers a straight-line MIR block to register-level LIR, then emits symbolic ActASM. ActASM resolves addresses and supplies the bytes, entry and assembly map. The compiler joins the map to ActScript spans, checks layout against a separate processor target and serializes AVMI v1. The CLI publishes the image with a build manifest, map, resource report and generated assembly. Execution and RAM observations use the existing AVM. [Compiler entry](../actscript/Compiler.cs) · [Approved scope](actscript/SPEC.md)
+
 ## Long-term compatibility
 
 A transport- and engine-independent robot contract is the portability target. AVM-16 calls the contract in the simulator. The future embedded runtime should do the same via its physical adapter. The same bytecode format should execute in both environments. ActASM and the disassembler operate on those bytes. The future compiler can use the same encodings. Physical deployments need independent local limits, emergency stop and watchdog behavior. Future fault injection must act only on explicitly simulated state. The versioned ISA defines raw bytes and the reference ABI. Embedded deployment packaging, runtime strategy, transport and further contract capabilities remain open. [Vision](VISION.md)

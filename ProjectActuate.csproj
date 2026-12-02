@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="contract/**/*.cs;tests/contract/**/*.cs;avm/**/*.cs;tests/avm/**/*.cs;actasm/**/*.cs;tests/actasm/**/*.cs;tools/**/*.cs" />
+    <Compile Remove="contract/**/*.cs;tests/contract/**/*.cs;avm/**/*.cs;tests/avm/**/*.cs;actasm/**/*.cs;tests/actasm/**/*.cs;actscript/**/*.cs;tests/actscript/**/*.cs;tools/**/*.cs" />
     <ProjectReference Include="contract/RobotContract.csproj" />
     <ProjectReference Include="avm/Avm.csproj" />
     <ProjectReference Include="actasm/ActAsm.csproj" />

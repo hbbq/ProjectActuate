@@ -1,0 +1,6 @@
+var result: int16 = 0
+main {
+    var a = 10
+    var b = 20
+    result = a + b
+}

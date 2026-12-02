@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../actscript/ActScript.csproj" />
+    <ProjectReference Include="../../actasm/ActAsm.csproj" />
+    <ProjectReference Include="../../avm/Avm.csproj" />
+    <ProjectReference Include="../../tools/actscript/ActScriptCli.csproj" />
+    <ProjectReference Include="../../tools/actasm/ActAsmCli.csproj" />
+    <None Update="fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/actscript/contracts.json" Link="fixtures/contracts.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
