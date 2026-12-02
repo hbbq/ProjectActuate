@@ -1,2 +1,4 @@
 # Preserve the byte hashes in the supplied handover manifest on Windows checkouts.
 ActScript-Handover/** text eol=lf
+# Measured CSV baselines have canonical UTF-8 bytes for cross-checkout comparison.
+docs/actscript/PHASE-*-MEASUREMENTS.csv text eol=lf

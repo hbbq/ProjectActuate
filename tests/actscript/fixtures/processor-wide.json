@@ -1,0 +1,8 @@
+{
+  "isa": "1.1",
+  "ramBytes": 4096,
+  "reservedTopBytes": 2,
+  "stackBudgetBytes": 0,
+  "optimization": "Balanced",
+  "protection": "Standard"
+}

@@ -2,6 +2,7 @@
   "draft": "phase-0.7.0-review-1",
   "milestone01": {
     "phase": "0.7.1", "baselineApproval": "owner approved for this slice", "historicalComparison": "SOURCE-01 open",
+    "ownerAcceptance": {"status": "accepted", "commit": "fde97aa", "basis": "../PHASE-0.7.1-REPORT.md"},
     "grammar": "FIRST-SLICE.md", "specification": "SPEC.md", "baselines": ["AVM-16 ISA 1.1", "AVMI v1", "Robot ABI 1.0", "Robot Contract 1.0"],
     "approvedSubset": ["single main", "literal-initialized retained int16 globals", "int16 locals with definite assignment", "case-insensitive non-shadowing names", "signed decimal literals", "assignment", "grouping", "left-associative wrapping int16 addition and subtraction", "HALT on completion"],
     "approvedIssueScopes": ["SYNTAX-01", "NUM-01", "CONST-01", "OBS-01", "ARTIFACT-01", "PROFILE-01", "LAYOUT-01", "COST-01"],
@@ -23,13 +24,71 @@
     "otherImplementedDiagnostics": {"ACT-BACKEND": "Generated ActASM/backend failure"}
   },
   "baseline": "design-handover-0.1",
+  "phase072Proposal": {
+    "status": "Slices A through C owner-accepted, Slice D verified and awaiting owner acceptance", "document": "../PHASE-0.7.2-PROPOSAL.md",
+    "candidateCases": "numeric-reference-cases.json", "remainingOwnerGates": [],
+    "sliceD": {
+      "ownerDecision": "approved for implementation",
+      "operators": ["*","/","mod","*=","/=","mod="],
+      "rules": ["existing promotion and write-back","wrapping runtime product and signed minimum quotient","exact checked required intermediates","signed division truncates toward zero and remainder follows dividend","full-divisor zero test and native processor fault before destination commit","bounded inline shift-and-add and restoring division with static scratch and zero stack","separate static, proven and measured costs"],
+      "implementation": "verified and awaiting owner acceptance",
+      "report": "../PHASE-0.7.2D-REPORT.md",
+      "measurements": "PHASE-0.7.2D-MEASUREMENTS.csv",
+      "verifiedCases": ["N72-42","N72-43","N72-44","N72-45","N72-46"],
+      "tests": ["../../tests/actscript/WideArithmeticChecks.cs","../../tests/actscript/WideArithmeticPaths.cs","../../tests/actscript/RequiredArithmeticChecks.cs","../../tests/actscript/KernelTraceChecks.cs","../../tests/actscript/CliChecks.cs"],
+      "futureOwnerGates": ["source-level control flow","ordinary functions and calling convention"]
+    },
+    "sliceC": {
+      "ownerDecision": "implementation and measurements accepted by owner",
+      "types": ["int32","uint32","int64","uint64"],
+      "rules": ["low-first 16-bit limbs aligned to two bytes","full-range common type and signed default literal ladder","range-preserving implicit conversions and explicit low-bit casts","checked required arithmetic and wrapping runtime arithmetic","wide additive, unary, comparison, bitwise, shift and corresponding update operations","complete shift count and existing signed-count ruling","wide multiplication, division and remainder deferred to D"],
+      "target": {"ramBytes": 4096, "reservedBytes": 2, "stackBytes": 0},
+      "implementation": "verified and owner-accepted",
+      "report": "../PHASE-0.7.2C-REPORT.md",
+      "measurements": "PHASE-0.7.2C-MEASUREMENTS.csv",
+      "processorFixture": "../../tests/actscript/fixtures/processor-wide.json",
+      "verifiedCases": ["N72-32","N72-33","N72-34","N72-35","N72-36","N72-37","N72-38","N72-39","N72-40","N72-41"],
+      "tests": ["../../tests/actscript/WideValueChecks.cs","../../tests/actscript/WideOperatorChecks.cs","../../tests/actscript/WidePathChecks.cs","../../tests/actscript/ProcessorExecutionChecks.cs","../../tests/actscript/CliChecks.cs"]
+    },
+    "sliceB": {
+      "ownerDecision": "implementation and measurements accepted by owner",
+      "rules": ["promoted word multiplication, division and dividend-signed remainder","reached constant errors and runtime processor faults","range-safe arithmetic compound RHS and destination-width write-back","identical-type bitwise operators","full-count width-aware shifts","integer comparisons and strict boolean logic","left-to-right execution and short-circuit private typed joins","exact static resources and measured execution paths"],
+      "additionalActiveKeywords": ["mod","and","or","not","xor"],
+      "signedShiftCount": "Nonnegative literal or named const only. A computed count expression must have unsigned integer type, including in required initializers.",
+      "implementation": "verified and owner-accepted",
+      "report": "../PHASE-0.7.2B-REPORT.md",
+      "measurements": "PHASE-0.7.2B-MEASUREMENTS.csv",
+      "verifiedCases": ["N72-16","N72-17","N72-18","N72-19","N72-20","N72-21","N72-22","N72-23","N72-24","N72-25","N72-26","N72-27","N72-28","N72-29","N72-30","N72-31"],
+      "tests": ["../../tests/actscript/NativeOperatorChecks.cs","../../tests/actscript/NativeOperatorCases.cs","../../tests/actscript/CliChecks.cs"]
+    },
+    "sliceA": {
+      "ownerDecision": "implementation and verification accepted by owner",
+      "activeKeywords": ["var","main","int16","int8","uint8","uint16","bool","true","false","let","const"],
+      "types": ["int8","uint8","int16","uint16","bool"],
+      "bindings": ["var","let","const"],
+      "requiredInitializerNodeLimit": 65536,
+      "bindingRules": "NUMERIC-SEMANTICS.md",
+      "approvedRules": ["typed storage and alignment","earlier const dependencies","mathematical literal inference and contextual adaptation","range-preserving conversions","low-bit explicit casts","full-range promotions with minimum arithmetic width 16","deferred-width diagnostics","runtime wrap and checked mandatory intermediates","unary signs and binary addition/subtraction","safe RHS then destination-width compound write-back","statement-only postfix with expression 8--2 preserved","decimal, hex, binary and digit separators","normalized typed bool reads and canonical writes; raw bytes remain observable"],
+      "protectionGate": "MEM-01 open for other profiles",
+      "implementation": "verified and owner-accepted",
+      "report": "../PHASE-0.7.2A-REPORT.md",
+      "executedReferenceCases": ["N72-01","N72-02","N72-03","N72-04","N72-05","N72-06","N72-07","N72-08","N72-09","N72-10","N72-11","N72-12","N72-13","N72-14","N72-15"],
+      "tests": ["../../tests/actscript/SliceAChecks.cs","../../tests/actscript/NumericTypeChecks.cs","../../tests/actscript/CliChecks.cs"]
+    },
+    "slices": [
+      {"id": "A", "scope": "Byte/word storage, bindings, casts, constants, additive arithmetic and updates", "decisionIds": ["1.4","3.1","3.2","3.3","5.1","5.2","5.3","6.1","6.5","6.7","14.3"], "caseRange": ["N72-01","N72-15"]},
+      {"id": "B", "scope": "Native operators, private branches and short-circuit evaluation", "decisionIds": ["6.1","6.2","6.3","6.4","6.5","6.6","6.7","14.3","14.4","14.9"], "caseRange": ["N72-16","N72-31"]},
+      {"id": "C", "scope": "Wide storage, conversions, addition, subtraction, bitwise operations, comparison and shifts", "decisionIds": ["3.1","3.2","3.3","6.1","6.4","6.5","13.5","14.8","14.9"], "caseRange": ["N72-32","N72-41"]},
+      {"id": "D", "scope": "Wide multiplication, division, remainder and their compound forms", "decisionIds": ["3.1","6.1","6.2","6.5","6.6","14.4","14.9"], "caseRange": ["N72-42","N72-46"]}
+    ]
+  },
   "decisionText": "../../ActScript-Handover/DESIGN_DECISIONS.md",
   "ruleText": "SPEC.md",
   "issueRegister": "OPEN-ISSUES.md",
   "caseDefinitions": "../../ActScript-Handover/reference-cases/README.md",
   "sourceCoverage": "Handover prose compared with both structured source registers. Owner approved the handover for milestone 0.1. Original transcript unavailable. SOURCE-01 remains open.",
-  "featureDefaults": {"design": "accepted target direction", "specification": "approved subset in milestone01; remaining rules are draft", "implementation": "only scope listed in verifiedSubsets is claimed here", "verification": "see scoped milestone01 cases and tests"},
-  "diagnosticDefaults": {"status": "proposed identifiers and triggers outside approved scope", "implementation": "see milestone01 diagnostics for implemented subset", "verification": "see testedDiagnostics"},
+  "featureDefaults": {"design": "accepted target direction", "specification": "approved subsets in milestone01 and phase072Proposal slices A through D", "implementation": "foundation and slices A through C owner-accepted, D verified", "verification": "refer to the cases and checks for each implemented subset"},
+  "diagnosticDefaults": {"status": "proposed identifiers and triggers outside approved scope", "implementation": "see milestone01 diagnostics and numeric slice reports", "verification": "see testedDiagnostics and the tests listed under each slice"},
   "indexing": "Feature rows retain the supplied feature IDs. Rules reference atomic statements in SPEC.md. Feature cases are the handover case-to-decision assignments. Rules and diagnostics can propose further checks. Issue links include SOURCE-01 for every feature. Empty lists mean no indexed link.",
   "rules": [
     {"id": "AS-ENTRY-001", "decisions": ["1.1"], "candidateCases": ["RC-001", "RC-002"]},

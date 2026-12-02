@@ -38,7 +38,11 @@ Introduce the language, compiler and generated robot definitions. Validate type,
 
 Phase 0.7.0 consolidated 117 design decisions. The owner accepted the working baseline and the first compiler slice. Historical reconciliation remains open. [Phase 0.7.0 report](PHASE-0.7.0-REPORT.md)
 
-Phase 0.7.1 implements compiler milestone 0.1. A standalone compiler emits ActASM for a single main with int16 storage, assignment, addition and subtraction. The existing assembler produces the AVMI executed in processor tests. Later compiler features remain proposals. [Phase 0.7.1 report](PHASE-0.7.1-REPORT.md)
+Phase 0.7.1 is the owner-accepted compiler milestone 0.1 at `fde97aa`. A standalone compiler emits ActASM for a single main with int16 storage, assignment, addition and subtraction. The existing assembler produces the AVMI executed in processor tests. [Phase 0.7.1 report](PHASE-0.7.1-REPORT.md)
+
+**Phase 0.7.2 · Numeric Types & Expressions.** The owner accepted A’s storage and additive expressions, B’s native operators and C’s wide values. D implements bounded inline wide multiplication, division and remainder. All 46 numeric reference cases met their expectations across the four slices. D awaits owner review. Source-level control flow and ordinary functions retain separate future gates. [Slice A](PHASE-0.7.2A-REPORT.md) · [Slice B](PHASE-0.7.2B-REPORT.md) · [Slice C](PHASE-0.7.2C-REPORT.md) · [Slice D and consolidated coverage](PHASE-0.7.2D-REPORT.md) · [Four-slice plan](PHASE-0.7.2-PROPOSAL.md)
+
+The handover grouped booleans, source control flow, ordinary functions and a call ABI into the next compiler milestone. Under this candidate ordering, source control flow and ordinary calls would follow numeric review as separate proposals. Unit/profile validation and checked robot IO would follow their representation and error-handling decisions. Later boundaries and milestone numbers remain open. [Original candidate sequence](../ActScript-Handover/IMPLEMENTATION_ROADMAP.md)
 
 ## Planned Phase 0.8 · Actuate Studio
 

@@ -6,7 +6,32 @@ This register is the working disposition of the 23 issues in the [handover](../.
 
 ## Owner disposition for compiler milestone 0.1
 
+The owner accepted the completed 0.7.1 compiler baseline (`fde97aa`). SOURCE-01 remains open for the original conversation comparison. Its absence does not reopen the accepted int16 slice.
+
 Phase 0.7.0 is accepted. The owner approved the limited source basis for this implementation slice as well as AVM-16 ISA 1.1, AVMI v1, reference Robot ABI 1.0 and Robot Contract 1.0. SOURCE-01 remains open for comparison with the historical dialogue. SYNTAX-01, NUM-01, CONST-01, OBS-01, ARTIFACT-01, PROFILE-01, LAYOUT-01 and COST-01 have approved dispositions within the [slice boundary](FIRST-SLICE.md). The syntax, conversions, storage policies and resource limits of later features still require the decisions identified below.
+
+## Phase 0.7.2 numeric review
+
+**Owner disposition for D.** The owner accepted C and authorized wide multiply, divide, remainder and their compound forms with the existing numeric contracts. NUM-01/02, CONST-01, ERROR-01 and COST-01 have approved dispositions within this scope. Bounded inline loops use zero stack. A callable helper, source-level control flow and ordinary functions retain future gates. SOURCE-01 and future protection-profile behavior remain open. [Approved scope](SPEC.md)
+
+N72-42 through N72-46 and the additional arithmetic fixtures passed. The D implementation awaits owner acceptance. The conservative loop bounds apply to emitted code under ISA 1.1. Tight input-feasible worst-case costs and the costs of shared callable kernels remain unmeasured. Fixed point, units, bit helpers and additional overflow policies retain their feature-specific design gates. [Numeric coverage and costs](../PHASE-0.7.2D-REPORT.md)
+
+**NUM-02 · signed computed shift counts · resolved for B.** The owner retained the literal/named-const exception for signed counts. The precedence table previously used a signed computed expression. `1 << (2 + 1)` diagnoses ACT-TYPE. `1 << (uint16(2) + 1)` gives int16 8, as does `1 << n` for `const n = 2 + 1`. The unparenthesized unsigned form checks the relative precedence of addition and shift. This clarification preserves Slice A’s distinction between ordinary expressions and mandatory constant evaluation.
+
+**Owner disposition for B.** The owner accepted A on its verified report and authorized B's proposed native operator grammar, typing, signed division/remainder, full-count shifts, strict boolean execution, private branches and per-path cost evidence. NUM-01/02, SYNTAX-01, CONST-01, OPT-01, FLOW-01, ERROR-01 and COST-01 have approved dispositions within B only. SOURCE-01, MEM-01's future protection profiles and the later feature gates were outside B. [Approved operator rules](SPEC.md)
+
+**Owner disposition for A.** The four-slice sequence is accepted. NUM-01, CONST-01, SYNTAX-01, LAYOUT-01, OBS-01, COST-01 and the applicable OPT-01 constraints are approved within Slice A. The 65,536 evaluated-node cap is an initial implementation limit. MEM-01 permits normalized typed bool reads and canonical writes in the current fixture, while preserving raw inspection and future Hardened corruption diagnostics as separate concerns. Mathematical numeral values, explicit low-bit casts, compound write-back, deferred-width diagnostics and postfix parsing follow the approved specification. SOURCE-01 remains open. The table below records the wider review. Subsequent owner decisions for B and C are recorded in this section. [Approved scope](SPEC.md)
+
+| Issue | Decision needed before the affected numeric slice |
+| --- | --- |
+| NUM-01, CONST-01 | Choose literal context, common type, cast and write-back rules, immutable storage and the contexts in which each intermediate must be representable. Accepting int16 in 0.7.1 settled only that subset. [Type and constant proposals](NUMERIC-SEMANTICS.md) |
+| NUM-02, SYNTAX-01, ERROR-01 | Set integer shift bounds, signed division/remainder edge cases, operator spellings, precedence and fault behavior. Fixed point, bit helpers and recoverable errors retain their own gates. [Operator proposals](NUMERIC-OPERATORS.md) |
+| OPT-01, FLOW-01 | Preserve evaluation order and skipped faults. Verify private branches, joins and conditional cost reporting before exposing short-circuit expressions. Source control flow remains a separate decision. [Lowering plan](NUMERIC-LOWERING.md) |
+| LAYOUT-01, COST-01, ABI-01 | Approve byte/word layout, typed maps, multiword sequences and scratch/cycle accounting. A callable helper would require a local calling contract and a proved stack budget. The general function ABI remains open. [Lowering plan](NUMERIC-LOWERING.md) |
+| MEM-01 | Decide how a typed bool read interprets an externally edited byte such as `02`. Limit this decision to the scalar numeric fixture. Raw access, general memory validity and selectable protection modes retain their gates. [Boolean representation choices](NUMERIC-OPERATORS.md) |
+| OBS-01, ARTIFACT-01, PROFILE-01, SOURCE-01 | Keep retained observable globals, paired manifest/image/map checks and the separate processor target. Wide fixtures may select additional installed RAM explicitly. The source history remains unavailable. [Owner checklist](../PHASE-0.7.2-PROPOSAL.md) |
+
+The owner accepted B and approved C's wide storage, conversion, additive, comparison, bitwise and shift rules, including the 4,096-byte zero-stack processor fixture. NUM-01, NUM-02, CONST-01, LAYOUT-01 and COST-01 have approved dispositions within that scope. The owner accepted the implementation and all ten C reference results, then authorized D as recorded above. SOURCE-01, future protection profiles and the general function ABI remain open. [Accepted Slice A report](../PHASE-0.7.2A-REPORT.md) · [Accepted Slice B report](../PHASE-0.7.2B-REPORT.md) · [Slice C verification](../PHASE-0.7.2C-REPORT.md)
 
 ## Phase 0.7.0 review questions (addressed for this slice)
 

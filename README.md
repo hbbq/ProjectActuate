@@ -58,7 +58,7 @@ dotnet run --project tools/actscript/ActScriptCli.csproj -- build tests/actscrip
 dotnet run --project tests/actscript/ActScriptChecks.csproj
 ```
 
-The build command prints the AVMI path on success. The output directory's `actscript.current.json` selects a complete snapshot when its state is `success`. A failed compilation clears that selection and prints a diagnostic. In a snapshot, `program.asm`, `program.avmi`, `symbols.map.json`, `report.json` and `build.json` belong to the same build. [ActScript scope and examples](docs/actscript/FIRST-SLICE.md)
+The build command prints the AVMI path on success. The output directory's `actscript.current.json` selects a complete snapshot when its state is `success`. A failed compilation clears that selection and prints a diagnostic. In a snapshot, `program.asm`, `program.avmi`, `symbols.map.json`, `report.json` and `build.json` belong to the same build. [ActScript specification](docs/actscript/SPEC.md) · [Accepted storage and arithmetic baseline](docs/PHASE-0.7.2A-REPORT.md) · [Accepted native operators](docs/PHASE-0.7.2B-REPORT.md) · [Accepted wide values](docs/PHASE-0.7.2C-REPORT.md) · [Wide arithmetic and consolidated numeric coverage](docs/PHASE-0.7.2D-REPORT.md)
 
 ## Project documents
 

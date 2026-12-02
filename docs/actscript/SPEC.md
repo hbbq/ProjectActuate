@@ -1,8 +1,58 @@
-# ActScript target specification · compiler milestone 0.1
+# ActScript target specification · foundation and integer expressions
 
 The target is a statically typed language for small processors. An ActScript program is compiled to ActASM, assembled into an AVMI image and executed by AVM. A robot is one possible host. A hardware definition gives source code a typed interface to installed components. Internal world state stays in the simulator, tests and external tools.
 
+## Approved Phase 0.7.2D · Wide arithmetic
+
+The owner accepted the Slice C implementation and its per-execution measurements. Slice D extends `*`, `/`, `mod` and their existing compound forms to int32, uint32, int64 and uint64. Use the existing full-range common type, destination-independent intermediates, safe compound RHS conversion and destination-width write-back. Ordinary multiplication wraps at the bound result width. Signed division truncates toward zero and a nonzero remainder has the dividend’s sign. Runtime signed MIN divided by −1 yields MIN, with remainder zero. Required evaluation checks the exact product or quotient against its bound type and diagnoses an out-of-range result.
+
+A reached zero divisor diagnoses in required evaluation and faults on the existing AVM processor during runtime execution. Test every divisor word. Both operands bind and type-check, evaluation is left to right, and skipped boolean paths do not execute. Commit a destination only after successful RHS evaluation. Use bounded private inline shift-and-add and restoring division, shared quotient/remainder generation, static scratch and zero stack. Report iteration bounds, justified execution-cost bounds and measured execution costs separately. The existing processor-only targets and compatibility contracts apply. Source-level control flow and ordinary functions retain their own approval gates. [Numeric lowering](NUMERIC-LOWERING.md)
+
+The verified D implementation emits one private counted loop per wide multiplicative operation. Kernel-bearing resource reports identify the per-pass, per-site and program upper bounds, separate from the observed CPU results in the fixture CSV. D awaits owner acceptance. [Implementation report and consolidated numeric coverage](../PHASE-0.7.2D-REPORT.md)
+
+## Approved Phase 0.7.2C · Wide values
+
+The owner accepted the verified Slice B implementation and its per-execution measurements. Slice C extends the same integer contracts to int32, uint32, int64 and uint64. These occupy four or eight bytes, aligned to two bytes, in little-endian 16-bit words with the least significant word first. The signed literal inference ladder is int16, int32, int64. A value above int64 maximum needs a fitting unsigned context. Existing contextual adaptation, explicit low-bit casts and sign or zero extension apply across widths.
+
+Use the full-range common type for additive arithmetic and comparisons independently of the destination. An int64/uint64 pair has no lossless common type. Add, subtract and negate propagate carry or borrow across the full bound width. Required arithmetic checks that width and runtime arithmetic wraps there. Ordering compares a signed top word for signed types and uses unsigned order in each lower word. Bitwise expressions retain the bound type. Shifts inspect the entire count, including upper words, and preserve the signed-count ruling and oversized results below. Compound writes and standalone updates retain the existing safe conversion and destination-width rules. Wide multiplication, division, remainder and their compound forms belong to Slice D.
+
+The additional processor fixture has 4,096 RAM bytes, two reserved bytes and zero usable stack. The original 256-byte target remains available. Allocate static temporaries and emit ordinary AVM-16 instructions through ActASM. Keep actual path measurements separate from static resource use and proven bounds. [Numeric semantics](NUMERIC-SEMANTICS.md) · [Lowering](NUMERIC-LOWERING.md)
+
+The compiler implements and verifies this subset. Its resource report gives wide builds a forward-branch upper bound. The per-fixture measurements record retired instructions, cycles and live RAM on the actual processor. The owner accepted Slice C. [Verification report](../PHASE-0.7.2C-REPORT.md)
+
+## Approved Phase 0.7.2B · Native operators
+
+The owner accepted the verified Slice A and B baselines. Use the existing native scalar types, binding rules, runtime wrap, checked mandatory evaluation and precedence in the [operator specification](NUMERIC-OPERATORS.md).
+
+| Operator | Operands, intermediate and result |
+| --- | --- |
+| `*`, `/`, `mod` | Adapt direct literals, then select the shared full-range arithmetic type of at least 16 bits. Signed byte operands compute in int16. Runtime overflow wraps at that result width. Division truncates toward zero and remainder follows the dividend's sign. At the promoted signed minimum, dividing by −1 wraps to the minimum at runtime and diagnoses overflow in required evaluation. Remainder is zero. |
+| `*=`, `/=`, `mod=` | Read the mutable assigned destination once, safely convert the RHS to its storage type, compute as above and wrap on write-back. For int8 −128 and −1, division produces int16 128 and writes int8 −128. A fault precedes the destination store. |
+| Comparisons | Integer equality and ordering compare in the common arithmetic type. Incompatible or deferred types diagnose. Bool permits equality and inequality with bool. Each comparison returns bool. |
+| Bitwise AND, XOR, OR, complement | Operate on bits at operand width. Binary operands must have identical integer types after fitting bare-literal adaptation. The result retains width and signedness. The corresponding binary compound forms use the same compatibility and write the destination width. |
+| `<<`, `>>`, `<<=`, `>>=` | Use the left operand type and width. Consume the full nonnegative count. Dynamic counts require unsigned integers. Counts at or above the width yield zero, or sign fill for signed right shift. Compound shifts use that independent count domain. Shifts have bit-pattern semantics in both evaluation modes. |
+| `not`, `and`, `xor`, `or` | Strict bool operands/results. Evaluate left first. For and/or, evaluate the RHS only when needed. Xor evaluates both operands. Both arms must bind, type-check and meet any required-initializer eligibility rules. |
+
+A reached zero divisor in required evaluation diagnoses at the operator. In ordinary runtime code, even `1 / 0` takes the existing AVM DivisionByZero fault only when reached. Preserve prior completed stores and the destination's pre-assignment bytes. Private compiler branches and typed result merges serve expressions. Source control flow and ordinary functions remain deferred. Report exact static footprint separately from retired instructions and cycles on a named execution. SOURCE-01 and future protection-profile behavior remain open.
+
+The owner clarified that a signed shift count must be a nonnegative literal or named const. A signed computed expression such as `1 << (2 + 1)` diagnoses ACT-TYPE even in a required initializer. The approved example `1 << (uint16(2) + 1)` produces int16 8. Removing the parentheses around the unsigned sum preserves that result through operator precedence.
+
+## Approved Phase 0.7.2 Slice A
+
+The owner accepted the verified Slice A baseline. The applicable N1–N7 rules and lexical rules in the numeric proposal govern byte/word storage and additive expressions. [Typing and evaluation](NUMERIC-SEMANTICS.md) · [Grammar](NUMERIC-OPERATORS.md)
+
+- Implement int8, uint8, int16, uint16 and bool. Byte types occupy one byte. Word storage uses two-byte alignment and little endian order. Allocate retained stored globals and locals deterministically. Const values have no RAM slot. File-scope var/let require explicit types and constant initializers. A required initializer may refer to earlier const declarations. Local var may be assigned later. Let requires one initializer and const requires mandatory evaluation.
+- Interpret decimal, hexadecimal and binary digits mathematically, with underscores between digits, applying a direct sign before checking the range. A literal adapts to a fitting direct context or typed peer. Otherwise use the int16/int32/int64 default ladder. Use full operand ranges to select the common arithmetic type of at least 16 bits, unsigned when both operands are unsigned. Report a required deferred width explicitly. A destination cannot resize a binary intermediate.
+- Implicit conversions preserve the full source range, with adaptation of fitting literals, named constants or required constant results. Explicit integer casts retain low bits and apply destination signedness. Thus uint16 initialization with 0xFFFF gives 65535, implicit int16 initialization diagnoses, and `int16(0xFFFF)` gives −1. A direct cast of a mathematical numeral can materialize its low bits without executing a deferred-width operation.
+- Unary signs preserve bound operand type. Runtime arithmetic wraps at each typed operation. Mandatory evaluation checks each arithmetic intermediate and uses an initial budget of 65,536 evaluated HIR nodes per required initializer. Parentheses are transparent. This limit belongs to this implementation.
+- Arithmetic compound updates require an assigned mutable target and safely convertible RHS, promote the operands, then write back at destination width. uint8 255 followed by `x += 1` stores zero. Ordinary `x = x + 1` requires explicit narrowing. Standalone postfix increments/decrements follow compound write-back. Recognize adjacent doubled signs as a postfix update in a complete name statement. In expression operand/operator context `8--2` remains subtraction of −2.
+- Typed bool reads in the current processor fixture normalize any nonzero byte to true. Typed writes always store 00 or 01. A raw observation can still distinguish 02 from 01. Future inspection, corruption diagnostics and Hardened profile behavior remain open under MEM-01.
+
+The lexer retains individual plus and minus tokens. After a statement's target name, the parser accepts two adjacent plus signs or two adjacent minus signs, followed by a statement boundary. A gap before the suffix is allowed. Thus `x --` decrements once, while `x- -`, `x++2` and `r = x++` diagnose. In an expression expecting a binary operator, the first minus in `8--2` starts subtraction and the next minus signs the numeral. The same grouping works with spaced signs, parentheses and ordinary left associativity. [Parser](../../actscript/Parser.cs) · [Executable cases](../../tests/actscript/NumericTypeChecks.cs)
+
 ## Approved Phase 0.7.1 subset
+
+The owner accepted the milestone 0.1 implementation at `fde97aa` on its reported verification results. The original fixture and its exact image remain a regression control for A and B. [Acceptance report](../PHASE-0.7.1-REPORT.md) · [Candidate numeric changes](../PHASE-0.7.2-PROPOSAL.md)
 
 The owner accepted Phase 0.7.0 and approved the handover and consolidated draft as the working baseline for compiler milestone 0.1. SOURCE-01 remains open for historical reconciliation. The owner selected AVM-16 ISA 1.1, AVMI v1, reference Robot ABI 1.0 and Robot Contract 1.0. The grammar, lexical rules, fixture semantics and resource/observation contracts in the [first-slice plan](FIRST-SLICE.md) are approved at this scope. The dated review findings below describe the original baseline.
 

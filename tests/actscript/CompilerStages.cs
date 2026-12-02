@@ -26,7 +26,7 @@ internal static partial class Program
         Require(total.InitialValue == -2 && local.InitialValue is null && local.Id != total.Id &&
             hir.Assignments.Count == 2 && hir.Assignments[0].Target.Id == local.Id &&
             hir.Assignments[1].Target.Id == total.Id, "Initial data, runtime stores or symbol binding lost in HIR.");
-        Require(hir.Assignments[0].Value is HirBinary { Operator: '+', Left: HirRead read } binary &&
+        Require(hir.Assignments[0].Value is HirBinary { Operator: "+", Left: HirRead read } binary &&
             read.Symbol.Id == total.Id && binary.Type == HirType.Int16 &&
             source.Substring(binary.OperatorSpan.Start, binary.OperatorSpan.Length) == "+",
             "Binary expression lacks int16 type, bound operand or operator origin.");

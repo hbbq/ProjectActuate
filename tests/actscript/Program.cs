@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using ProjectActuate.ActAsm;
 using ProjectActuate.ActScript;
@@ -11,8 +12,16 @@ internal static partial class Program
 {
     private static readonly string FixtureDirectory = Path.Combine(AppContext.BaseDirectory, "fixtures");
 
-    public static void Main()
+    public static void Main(string[] args)
     {
+        (string? nativePath, string? widePath, string? arithmeticPath) = args switch
+        {
+            [] => ((string?)null, (string?)null, (string?)null),
+            ["--slice-b-measurements", var path] => (path, null, null),
+            ["--slice-c-measurements", var path] => (null, path, null),
+            ["--slice-d-measurements", var path] => (null, null, path),
+            _ => throw new ArgumentException("Expected --slice-b-measurements, --slice-c-measurements or --slice-d-measurements followed by an output CSV, or no arguments.")
+        };
         var target = ProcessorTarget.Parse(File.ReadAllText(Path.Combine(FixtureDirectory, "processor.json")));
         Require(target == new ProcessorTarget(256, 2, 0), "Baseline processor fixture changed.");
         string source = File.ReadAllText(Path.Combine(FixtureDirectory, "result.act"));
@@ -21,6 +30,15 @@ internal static partial class Program
         CheckCompilerStages(target);
         CheckIdentity(primary, source, target);
         CheckCapacity(target);
+        CheckSliceA(target);
+        var native = new NativeOperatorChecks(target);
+        native.Check();
+        var wideTarget = ProcessorTarget.Parse(File.ReadAllText(Path.Combine(FixtureDirectory, "processor-wide.json")));
+        Require(wideTarget == new ProcessorTarget(4096, 2, 0), "Wide processor fixture changed.");
+        var wide = new WideValueChecks(wideTarget);
+        wide.Check(target);
+        var arithmetic = new WideArithmeticChecks(wideTarget);
+        arithmetic.Check(target);
         using JsonDocument cases = ReadJson("cases.json");
         JsonElement executions = cases.RootElement.GetProperty("execution");
         JsonElement diagnostics = cases.RootElement.GetProperty("diagnostics");
@@ -48,6 +66,9 @@ internal static partial class Program
         Console.WriteLine($"PASS {executions.GetArrayLength()} additional executable cases, " +
             $"{diagnostics.GetArrayLength()} diagnostic fixtures and {keywordCount} reserved keywords.");
         CliChecks.Run();
+        native.WriteMeasurements(nativePath);
+        wide.WriteMeasurements(widePath);
+        arithmetic.WriteMeasurements(arithmeticPath);
         Console.WriteLine("Standalone ActScript compiler checks passed.");
     }
 
@@ -126,10 +147,15 @@ internal static partial class Program
         Require(image.Entry != 0 && image.Entry == report.Entry && image.Debug is null &&
             image.Entry == BinaryPrimitives.ReadUInt16LittleEndian(build.Avmi.AsSpan(8, 2)),
             "RC-001: independent data-first entry did not survive AVMI serialization.");
+        Require(image.Entry == 6 && p == 0 && report.Instructions == 9 && report.Cycles == 14 &&
+            report.CodeBytes == 32 && report.InitialImageBytes == 38 && build.Avmi.Length == 52 &&
+            Convert.ToHexStringLower(SHA256.HashData(build.Avmi)) ==
+                "56462d6cd022ff5dadfc722bda52ad5e41a0a40821f265e22b4822a120a54aa1",
+            "RC-001 no longer matches the accepted serialized milestone 0.1 image.");
         CheckWord(cpu, p, 0, "RC-001 initial memory");
         Run(cpu, "RC-001");
         CheckWord(cpu, p, 30, "RC-001 final memory");
-        Require(cpu.Instructions == (ulong)report.Instructions && cpu.Cycles == (ulong)report.Cycles,
+        Require(report.Instructions == (int)cpu.Instructions && report.Cycles == (int)cpu.Cycles,
             "Observed execution counters disagree with the exact straight-line resource report.");
         Require(report.InitialImageBytes == image.RequiredSpan && report.FileBytes == build.Avmi.Length &&
             report.FileBytes == 14 + image.RequiredSpan && report.GlobalBytes == 2 &&
@@ -221,6 +247,13 @@ internal static partial class Program
     {
         using JsonDocument register = ReadJson("contracts.json");
         JsonElement milestone = register.RootElement.GetProperty("milestone01");
+        var active = register.RootElement.GetProperty("phase072Proposal").GetProperty("sliceA")
+            .GetProperty("activeKeywords").EnumerateArray().Select(e => e.GetString()!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        active.UnionWith(register.RootElement.GetProperty("phase072Proposal").GetProperty("sliceB")
+            .GetProperty("additionalActiveKeywords").EnumerateArray().Select(e => e.GetString()!));
+        active.UnionWith(register.RootElement.GetProperty("phase072Proposal").GetProperty("sliceC")
+            .GetProperty("types").EnumerateArray().Select(e => e.GetString()!));
         int count = 0;
         foreach (var group in new[] { "activeKeywords", "deferredKeywords" })
         {
@@ -228,7 +261,7 @@ internal static partial class Program
             {
                 string word = item.GetString()!.ToUpperInvariant();
                 Reject(target, $"reserved {word}", $"main {{ var {word}: int16 = 1 }}",
-                    group == "activeKeywords" ? "ACT-RESERVED" : "ACT-UNSUPPORTED");
+                    active.Contains(word) ? "ACT-RESERVED" : "ACT-UNSUPPORTED");
                 count++;
             }
         }

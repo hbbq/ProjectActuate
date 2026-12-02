@@ -4,7 +4,7 @@ using ProjectActuate.Avm;
 
 namespace ProjectActuate.ActScript;
 
-/// <summary>Milestone 0.1 processor settings. ReservedTopBytes and StackBudgetBytes
+/// <summary>Standalone processor settings. ReservedTopBytes and StackBudgetBytes
 /// exclude disjoint byte counts at the high end of RAM from the emitted image.</summary>
 public sealed record ProcessorTarget(int RamBytes, int ReservedTopBytes, int StackBudgetBytes,
     string Isa = "1.1", string Optimization = "Balanced", string Protection = "Standard")
@@ -16,7 +16,7 @@ public sealed record ProcessorTarget(int RamBytes, int ReservedTopBytes, int Sta
     internal string? Validate()
     {
         if (Isa != "1.1" || Optimization != "Balanced" || Protection != "Standard")
-            return "Milestone 0.1 supports ISA 1.1 with Balanced optimization and Standard protection.";
+            return "The standalone compiler supports ISA 1.1 with Balanced optimization and Standard protection.";
         if (RamBytes < AvmCpu.MinimumMemorySize || RamBytes > AvmCpu.AddressSpaceSize || RamBytes % 2 != 0)
             return "Installed RAM must be even and between 256 and 65536 bytes.";
         if (ReservedTopBytes < 0 || StackBudgetBytes < 0 || StackBudgetBytes % 2 != 0 ||
@@ -54,8 +54,8 @@ public static class Compiler
             var name = Artifacts.LogicalName(sourceName);
             var mapJson = Artifacts.Serialize(new
             {
-                schema = 1, source = name, sourceSha256 = Artifacts.Hash(source),
-                emission.Map.Entry, emission.Map.Globals, emission.Map.Ranges
+                schema = 2, source = name, sourceSha256 = Artifacts.Hash(source),
+                emission.Map.Entry, emission.Map.Globals, emission.Map.Ranges, emission.Map.ControlTargets
             });
             var reportJson = Artifacts.Serialize(emission.Report);
             var manifest = Artifacts.Manifest(name, source, target, avmi, mapJson, emission.Assembly, reportJson);

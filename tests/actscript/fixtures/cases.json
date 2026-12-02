@@ -1,5 +1,7 @@
 {
   "execution": [
+    { "name": "global constant expression", "source": "var result: int16 = 1 + 1\nmain {}", "result": 2 },
+    { "name": "unsigned word declaration", "source": "var y: uint16 = 65535\nvar result: int16 = 0\nmain { result = int16(y) }", "result": -1 },
     { "name": "RC-016 word byte order", "source": "var result: int16 = 0\nmain { result = 4660 }", "result": 4660 },
     { "name": "signed maximum plus one", "source": "var result: int16 = 32767\nmain { result = result + 1 }", "result": -32768 },
     { "name": "signed minimum minus one", "source": "var result: int16 = -32768\nmain { result = result - 1 }", "result": 32767 },
@@ -28,13 +30,9 @@
     { "name": "positive out of range", "source": "var x: int16 = 32768\nmain {}", "code": "ACT-CONST-RANGE" },
     { "name": "negative out of range", "source": "var x: int16 = -32769\nmain {}", "code": "ACT-CONST-RANGE" },
     { "name": "oversized literal", "source": "var x: int16 = 9999999999999999999999999999\nmain {}", "code": "ACT-CONST-RANGE" },
-    { "name": "wide inferred local", "source": "main { var x = 32768 }", "code": "ACT-UNSUPPORTED" },
     { "name": "mutable global initializer", "source": "var x: int16 = 0\nvar y: int16 = x\nmain {}", "code": "ACT-NONCONST-INIT", "line": 2 },
-    { "name": "nonliteral constant initializer", "source": "var y: int16 = 1 + 1\nmain {}", "code": "ACT-UNSUPPORTED" },
-    { "name": "unsupported type", "source": "var y: uint16 = 0\nmain {}", "code": "ACT-UNSUPPORTED" },
     { "name": "control flow", "source": "main { repeat 4 {} }", "code": "ACT-UNSUPPORTED" },
     { "name": "robot call", "source": "main { Drive.Forward(2m) }", "code": "ACT-UNSUPPORTED" },
-    { "name": "unsupported multiplication", "source": "main { var a = 2 * 3 }", "code": "ACT-UNSUPPORTED" },
     { "name": "nested comment", "source": "main { /* outer /* inner */ */ }", "code": "ACT-UNSUPPORTED" },
     { "name": "non-ASCII identifier", "source": "main { var \u03b1 = 1 }", "code": "ACT-LEX" }
   ]

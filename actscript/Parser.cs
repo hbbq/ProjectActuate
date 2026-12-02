@@ -6,12 +6,15 @@ namespace ProjectActuate.ActScript;
 
 internal sealed class Parser
 {
+    private static readonly HashSet<string> ScalarTypes = new(
+        ["int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64", "bool"],
+        StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Deferred = new((
-        "and as asm await bool break case checked const continue default define else enum expose false " +
-        "fixed16 fixed32 fixed64 flags for function get goto halt if import in inline int8 int32 int64 " +
-        "let loop match mod namespace noinline not on optional or out private public pure ref repeat " +
-        "requires return saturate set sleep start static step struct task throws true try uint8 uint16 " +
-        "uint32 uint64 union unsafe until volatile while xor yield").Split(' '), StringComparer.OrdinalIgnoreCase);
+        "as asm await break case checked continue default define else enum expose " +
+        "fixed16 fixed32 fixed64 flags for function get goto halt if import in inline loop " +
+        "match namespace noinline on optional out private public pure ref repeat " +
+        "requires return saturate set sleep start static step struct task throws try " +
+        "union unsafe until volatile while yield").Split(' '), StringComparer.OrdinalIgnoreCase);
 
     private readonly string _source;
     private readonly SyntaxToken[] _allTokens;
@@ -20,6 +23,8 @@ internal sealed class Parser
     private SyntaxToken Current => _tokens[_pos];
     private SyntaxToken Take() => _tokens[_pos++];
     private bool Is(string text) => Current.Text.Equals(text, StringComparison.OrdinalIgnoreCase);
+    private bool DeclarationStart => Is("var") || Is("let") || Is("const");
+    private bool Number => Current.Kind is TokenKind.Decimal or TokenKind.BasedInteger;
     private bool Separator => Is(";") || Current.Kind == TokenKind.Newline;
     private bool End => Current.Kind == TokenKind.End;
 
@@ -37,7 +42,7 @@ internal sealed class Parser
         SkipSeparators();
         while (!End)
         {
-            if (Is("var")) globals.Add(Declaration(true));
+            if (DeclarationStart) globals.Add(Declaration(true));
             else if (Is("main")) entries.Add(Main());
             else
             {
@@ -62,46 +67,62 @@ internal sealed class Parser
         {
             if (End) throw Syntax("Expected '}' to close main.");
             if (Is("{")) throw Unsupported("Nested blocks");
-            if (Is("var"))
-            {
-                body.Add(Declaration(false));
-            }
-            else
-            {
-                SyntaxToken name = Identifier();
-                if (!Is("="))
-                {
-                    if (Is("+") || Is("-")) throw Unsupported("Increment/decrement statements");
-                    RejectDeferred();
-                    throw Syntax("Expected '=' after the assignment target.");
-                }
-                Take();
-                ExprSyntax value = Expression();
-                body.Add(new AssignmentSyntax(name, value, name.Span.Through(value.Span)));
-            }
+            body.Add(DeclarationStart ? Declaration(false) : Assignment());
             if (!Separator && !Is("}") && !End) throw Syntax("Expected a newline, semicolon or '}' after statement.");
             SkipSeparators();
         }
         return new(keyword, body, keyword.Span.Through(Take().Span));
     }
 
+    private StatementSyntax Assignment()
+    {
+        SyntaxToken name = Identifier();
+        if (Is("="))
+        {
+            Take();
+            ExprSyntax value = Expression();
+            return new AssignmentSyntax(name, value, name.Span.Through(value.Span));
+        }
+        if (Current.Text.ToLowerInvariant() is "+=" or "-=" or "*=" or "/=" or "mod=" or "&=" or "|=" or "^=" or "<<=" or ">>=")
+        {
+            var op = Take();
+            var value = Expression();
+            return new UpdateSyntax(name, op, value, name.Span.Through(value.Span));
+        }
+        // Keep signs separate in expressions. Only a statement target can consume a postfix pair.
+        if (Is("+") || Is("-"))
+        {
+            var first = Take();
+            if (Is(first.Text) && Current.Span.Start == first.Span.Start + first.Span.Length)
+            {
+                var suffix = first with { Text = first.Text + first.Text, Span = first.Span.Through(Take().Span) };
+                if (!Separator && !End && !Is("}")) throw Syntax("A postfix update is a complete statement.");
+                return new UpdateSyntax(name, suffix, null, name.Span.Through(suffix.Span));
+            }
+        }
+        RejectDeferred();
+        throw Syntax("Expected assignment or a standalone postfix update after the target.");
+    }
+
     private DeclarationSyntax Declaration(bool global)
     {
-        SourceSpan start = Take().Span;
+        SyntaxToken keyword = Take();
+        bool isVar = keyword.Text.Equals("var", StringComparison.OrdinalIgnoreCase);
+        bool isConst = keyword.Text.Equals("const", StringComparison.OrdinalIgnoreCase);
         SyntaxToken name = Identifier();
         SyntaxToken? type = null;
         if (Is(":"))
         {
             Take();
-            if (!Is("int16"))
+            if (!ScalarTypes.Contains(Current.Text))
             {
                 RejectDeferred();
                 if (Current.Kind == TokenKind.Name) throw Error("ACT-NAME", $"Unknown type '{Current.Text}'.");
-                throw Syntax("Expected an int16 type annotation.");
+                throw Syntax("Expected a scalar type annotation.");
             }
             type = Take();
         }
-        else if (global) throw Syntax("A global declaration requires ': int16' and a literal initializer.");
+        else if (global && !isConst) throw Syntax("A stored global requires an explicit type and initializer.");
 
         ExprSyntax? value = null;
         if (Is("="))
@@ -109,77 +130,119 @@ internal sealed class Parser
             Take();
             value = Expression();
         }
-        else if (global || type == null) throw Syntax("Expected '=' and an initializer.");
-        return new(name, type, value, start.Through(value?.Span ?? type!.Span));
+        else if (global || type == null || !isVar) throw Syntax("Expected '=' and an initializer.");
+        return new(name, type, value, keyword.Span.Through(value?.Span ?? type!.Span), keyword);
     }
 
-    // At one precedence level each pending group only needs the left operand and operator.
-    // An explicit stack also handles very long expression chains and deeply nested parentheses.
+    private enum Form { Prefix, Infix, Group, Cast }
+    private readonly record struct Pending(Form Form, SyntaxToken Token, int Precedence = 0);
+
+    // Higher numbers bind more tightly. Prefix not sits between equality and and.
+    private static int InfixPrecedence(string spelling) => spelling.ToLowerInvariant() switch
+    {
+        "or" => 1, "xor" => 2, "and" => 3,
+        "==" or "!=" => 5, "<" or "<=" or ">" or ">=" => 6,
+        "|" => 7, "^" => 8, "&" => 9,
+        "<<" or ">>" => 10, "+" or "-" => 11, "*" or "/" or "mod" => 12,
+        _ => 0
+    };
+
+    private static void Reduce(Pending op, Stack<ExprSyntax> values)
+    {
+        var right = values.Pop();
+        if (op.Form == Form.Prefix)
+            values.Push(new UnarySyntax(op.Token, right, op.Token.Span.Through(right.Span)));
+        else
+        {
+            var left = values.Pop();
+            values.Push(new BinarySyntax(left, op.Token, right, left.Span.Through(right.Span)));
+        }
+    }
+
+    // Keep host stack depth independent of source nesting and initializer budget.
     private ExprSyntax Expression()
     {
-        var groups = new Stack<(SyntaxToken Open, ExprSyntax? Left, SyntaxToken? Operator)>();
-        ExprSyntax? left = null;
-        SyntaxToken? op = null;
+        Stack<Pending> operators = new();
+        Stack<ExprSyntax> values = new();
+        int depth = 0;
+        bool needOperand = true;
         while (true)
         {
-            SkipNewlines(); // after '=', a binary operator, or '('
-            if (Is("("))
+            if (needOperand)
             {
-                groups.Push((Take(), left, op));
-                left = null;
-                op = null;
-                continue;
-            }
-            ExprSyntax atom = Atom(groups.Count != 0);
-            while (true)
-            {
-                left = op == null ? atom : new BinarySyntax(left!, op, atom, left!.Span.Through(atom.Span));
-                if (groups.Count != 0) SkipNewlines();
+                SkipNewlines();
                 if (Is("+") || Is("-"))
                 {
-                    op = Take();
-                    break;
+                    var sign = Take();
+                    SkipNewlines();
+                    if (!Number)
+                    {
+                        operators.Push(new(Form.Prefix, sign, 13));
+                        continue;
+                    }
+                    var digits = Take();
+                    values.Push(new LiteralSyntax(digits, sign.Text == "-", sign.Span.Through(digits.Span)));
                 }
-                RejectDeferred();
-                if (groups.Count == 0) return left;
-                var close = Require(")", "Expected ')' to close the expression.");
-                var outer = groups.Pop();
-                atom = new GroupSyntax(left, outer.Open.Span.Through(close.Span));
-                left = outer.Left;
-                op = outer.Operator;
+                else if (Is("~") || Is("not"))
+                {
+                    int precedence = Is("not") ? 4 : 13;
+                    operators.Push(new(Form.Prefix, Take(), precedence));
+                    continue;
+                }
+                else if (Is("(") || ScalarTypes.Contains(Current.Text))
+                {
+                    bool cast = !Is("(");
+                    var opening = Take();
+                    if (cast) Require("(", "Expected '(' after the conversion type.");
+                    operators.Push(new(cast ? Form.Cast : Form.Group, opening));
+                    depth++;
+                    continue;
+                }
+                else if (Number)
+                {
+                    var digits = Take();
+                    values.Push(new LiteralSyntax(digits, false, digits.Span));
+                }
+                else if (Is("true") || Is("false"))
+                {
+                    values.Push(new BoolSyntax(Is("true"), Take().Span));
+                }
+                else
+                {
+                    values.Push(new NameSyntax(Identifier()));
+                }
+                needOperand = false;
             }
-        }
-    }
 
-    private ExprSyntax Atom(bool insideParentheses)
-    {
-        SourceSpan start = Current.Span;
-        bool negative = Is("-");
-        if (negative)
-        {
-            Take();
-            if (insideParentheses) SkipNewlines();
-            if (Current.Kind != TokenKind.Decimal)
+            if (depth > 0) SkipNewlines();
+            int incoming = InfixPrecedence(Current.Text);
+            while (operators.TryPeek(out var top) && top.Form is Form.Prefix or Form.Infix &&
+                   top.Precedence >= incoming)
+                Reduce(operators.Pop(), values);
+            if (incoming > 0)
             {
-                if (Is("(") || Current.Kind == TokenKind.Name) throw Unsupported("Unary negation of an expression");
-                RejectDeferred();
-                throw Syntax("Expected decimal digits after the sign.");
+                operators.Push(new(Form.Infix, Take(), incoming));
+                needOperand = true;
+                continue;
             }
+
+            RejectDeferred();
+            if (depth == 0) return values.Pop();
+            var close = Require(")", "Expected ')' to close the expression.");
+            var opener = operators.Pop();
+            var inner = values.Pop();
+            var span = opener.Token.Span.Through(close.Span);
+            values.Push(opener.Form == Form.Cast ? new CastSyntax(opener.Token, inner, span) : new GroupSyntax(inner, span));
+            depth--;
         }
-        if (Current.Kind == TokenKind.Decimal)
-        {
-            SyntaxToken digits = Take();
-            return new LiteralSyntax(digits, negative, start.Through(digits.Span));
-        }
-        if (Is("+")) throw Unsupported("Unary plus");
-        return new NameSyntax(Identifier());
     }
 
     private SyntaxToken Identifier()
     {
         RejectDeferred();
         if (Current.Kind != TokenKind.Name) throw Syntax("Expected an identifier.");
-        if (Is("main") || Is("var") || Is("int16"))
+        if (DeclarationStart || Is("main") || Is("true") || Is("false") || Is("not") ||
+            InfixPrecedence(Current.Text) != 0 || ScalarTypes.Contains(Current.Text))
             throw Error("ACT-RESERVED", $"'{Current.Text}' is a reserved keyword.");
         return Take();
     }
@@ -200,5 +263,5 @@ internal sealed class Parser
     private void SkipNewlines() { while (Current.Kind == TokenKind.Newline) Take(); }
     private ScriptError Error(string code, string message) => new(code, message, Current.Span);
     private ScriptError Syntax(string message) => Error("ACT-SYNTAX", message);
-    private ScriptError Unsupported(string feature) => Error("ACT-UNSUPPORTED", $"{feature} is unsupported in milestone 0.1.");
+    private ScriptError Unsupported(string feature) => Error("ACT-UNSUPPORTED", $"{feature} is unsupported in this compiler.");
 }

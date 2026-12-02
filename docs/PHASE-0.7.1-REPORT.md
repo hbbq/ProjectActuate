@@ -1,6 +1,6 @@
 # Phase 0.7.1 · ActScript Compiler Foundation
 
-**Compiler milestone 0.1 is ready for owner review.** On the existing AVM-16, the serialized RC-001 program entered main at `0x0006`, halted at PC `0x0026` after 9 instructions and 14 cycles, and left **`1E 00` (30)** in the two live RAM bytes for `result`. CPU reset preserved 30. Reload restored the initializer, zero. The same observation succeeded from the files published by the CLI. [Source fixture](../tests/actscript/fixtures/result.act) · [Processor fixture](../tests/actscript/fixtures/processor.json)
+**Owner accepted compiler milestone 0.1** on the reported implementation and verification results. On the existing AVM-16, the serialized RC-001 program entered main at `0x0006`, halted at PC `0x0026` after 9 instructions and 14 cycles, and left **`1E 00` (30)** in the two live RAM bytes for `result`. CPU reset preserved 30. Reload restored the initializer, zero. The same observation succeeded from the files published by the CLI. [Source fixture](../tests/actscript/fixtures/result.act) · [Processor fixture](../tests/actscript/fixtures/processor.json)
 
 ## Specification and implementation
 
@@ -103,4 +103,4 @@ All seven scheduled headless invocations reached their completion markers. Godot
 
 The ordinary function ABI, wider integer promotions, broader constant evaluation, units, robot profiles/operations and error ownership retain their individual approval gates. The 0.1 layout keeps globals addressable for observation and assigns storage to locals. Future allocation and optimization rules have no obligation to preserve this particular layout. The single-file canonical name, processor JSON and build artifacts describe milestone 0.1. Richer profiles and cross-module identities remain deferred. [Updated issue register](actscript/OPEN-ISSUES.md) · [Roadmap](ROADMAP.md)
 
-**Ready for owner review.** Acceptance of milestone 0.1 is the next decision. The evidence is the observed RAM result, diagnostics, resource report and complete regression run.
+**Accepted baseline:** `fde97aa`. SOURCE-01 remains open for later historical reconciliation. Phase 0.7.2 is at the proposal stage. [Numeric types and expressions proposal](PHASE-0.7.2-PROPOSAL.md)

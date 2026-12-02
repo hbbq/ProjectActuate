@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 
 namespace ProjectActuate.ActScript;
 
@@ -12,8 +10,9 @@ public static class Frontend
     public static HirProgram Bind(SyntaxTree tree) => new Binder().Bind(tree);
 }
 
-internal sealed class Binder
+internal sealed partial class Binder
 {
+    private readonly Dictionary<string, DeclarationSyntax> _globals = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HirSymbol> _names = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<HirSymbol> _symbols = [];
     private readonly List<HirAssignment> _assignments = [];
@@ -22,133 +21,134 @@ internal sealed class Binder
     internal HirProgram Bind(SyntaxTree tree)
     {
         if (tree.Entries.Count == 0)
-        {
             throw new ScriptError("ACT-MAIN-COUNT", "A program requires a main block.", tree.Tokens[^1].Span);
-        }
         var main = tree.Entries[0];
         if (tree.Entries.Count > 1)
-        {
             throw new ScriptError("ACT-MAIN-COUNT", "A program has exactly one main block.",
                 tree.Entries[1].Keyword.Span, main.Keyword.Span);
-        }
 
-        var globalNames = tree.Globals.Select(decl => decl.Name.Text).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var global in tree.Globals)
         {
-            var initializer = global.Initializer!;
-            if (initializer is not LiteralSyntax literal) RejectGlobalExpression(initializer, globalNames);
-            else Declare(global, true, ReadLiteral(literal, true));
+            if (!_globals.TryAdd(global.Name.Text, global))
+                throw Duplicate(global.Name, _globals[global.Name.Text].Name.Span);
         }
+        foreach (var global in tree.Globals) Declare(global, true);
 
         foreach (var statement in main.Body)
         {
-            if (statement is DeclarationSyntax declaration)
+            switch (statement)
             {
-                var target = Declare(declaration, false, null);
-                if (declaration.Initializer != null)
-                {
-                    Assign(target, declaration.Initializer, declaration.TypeName != null, declaration.Span);
-                }
-            }
-            else if (statement is AssignmentSyntax assignment)
-            {
-                Assign(Resolve(assignment.Name), assignment.Value, true, assignment.Span);
+                case DeclarationSyntax declaration:
+                    Declare(declaration, false);
+                    break;
+                case AssignmentSyntax assignment:
+                    var target = MutableTarget(assignment.Name);
+                    var value = BindExpression(assignment.Value);
+                    Store(target, Implicit(value, target.Type), assignment.Span);
+                    break;
+                case UpdateSyntax update:
+                    Update(update);
+                    break;
+                default:
+                    throw new InvalidOperationException("Unknown statement in the syntax tree.");
             }
         }
-        return new(_symbols.ToArray(), _assignments.ToArray(), main.Span);
+        return new(_symbols.AsReadOnly(), _assignments.AsReadOnly(), main.Span);
     }
 
-    private HirSymbol Declare(DeclarationSyntax declaration, bool global, short? initialValue)
+    private void Declare(DeclarationSyntax declaration, bool global)
     {
         var name = declaration.Name;
-        if (_names.TryGetValue(name.Text, out var previous))
+        if (_names.TryGetValue(name.Text, out var previous)) throw Duplicate(name, previous.Span);
+        BindingKind kind = declaration.Keyword.Text.ToLowerInvariant() switch
         {
-            throw new ScriptError("ACT-SHADOW", $"'{name.Text}' is already declared.", name.Span, previous.Span);
+            "var" => BindingKind.Var,
+            "let" => BindingKind.Let,
+            "const" => BindingKind.Const,
+            _ => throw new InvalidOperationException("Unknown declaration kind.")
+        };
+        HirType? type = declaration.TypeName is { } annotation ? HirTypes.FromName(annotation) : null;
+        if (global && kind != BindingKind.Const && type is null)
+            throw new ScriptError("ACT-TYPE", "A stored global requires an explicit type.", name.Span);
+
+        HirExpr? runtimeValue = null;
+        Int128? imageOrConstValue = null;
+        if (declaration.Initializer is { } initializer)
+        {
+            bool required = global || kind == BindingKind.Const;
+            var bound = BindExpression(initializer, required, declaration);
+            if (required)
+            {
+                var expr = Materialize(bound, type);
+                if (type is { } destination && expr.Type != destination)
+                {
+                    RequireIntegerConversion(expr, destination);
+                    // The initializer's final exact value may adapt even when its whole type cannot.
+                    expr = new HirConvert(expr, destination, initializer.Span, RequireFit: true);
+                }
+                imageOrConstValue = ConstantEvaluator.Evaluate(expr);
+                type = expr.Type;
+            }
+            else
+            {
+                runtimeValue = type.HasValue ? Implicit(bound, type.Value) : Materialize(bound);
+                type = runtimeValue.Type;
+            }
         }
-        var symbol = new HirSymbol(_symbols.Count, name.Text, global, initialValue, name.Span);
+        else if (global || kind != BindingKind.Var || type is null)
+            throw new ScriptError("ACT-SYNTAX", "This declaration requires an initializer.", name.Span);
+
+        var symbol = new HirSymbol(_symbols.Count, name.Text, global, imageOrConstValue, name.Span, type!.Value, kind);
         _names.Add(name.Text, symbol);
         _symbols.Add(symbol);
-        if (global) _assigned.Add(symbol.Id);
+        if (imageOrConstValue.HasValue) _assigned.Add(symbol.Id);
+        if (runtimeValue != null) Store(symbol, runtimeValue, declaration.Span);
+    }
+
+    private void Store(HirSymbol symbol, HirExpr value, SourceSpan span)
+    {
+        _assignments.Add(new(symbol, value, span));
+        _assigned.Add(symbol.Id);
+    }
+
+    private void Update(UpdateSyntax update)
+    {
+        var target = MutableTarget(update.Name);
+        EnsureAssigned(target, update.Name.Span);
+        var read = new HirRead(target, update.Name.Span);
+        RequireInteger(read);
+        string spelling = update.Operator.Text.ToLowerInvariant();
+        string op = spelling switch
+        {
+            "++" => "+",
+            "--" => "-",
+            "+=" or "-=" or "*=" or "/=" or "mod=" or "&=" or "|=" or "^=" or "<<=" or ">>=" => spelling[..^1],
+            _ => throw UnsupportedOperator(spelling, update.Operator.Span)
+        };
+        var rhs = update.Value is { } expression ? BindExpression(expression) : new Operand(1, update.Operator.Span);
+        if (op is "+" or "-" or "*" or "/" or "mod")
+            rhs = new Operand(Implicit(rhs, target.Type));
+        var result = BindBinary(op, new Operand(read), rhs, update.Span, update.Operator.Span);
+        Store(target, ConvertTo(result, target.Type, update.Span), update.Span);
+    }
+
+    private HirSymbol MutableTarget(SyntaxToken name)
+    {
+        if (!_names.TryGetValue(name.Text, out var symbol)) throw Unknown(name);
+        if (symbol.Kind != BindingKind.Var)
+            throw new ScriptError("ACT-IMMUTABLE", $"'{symbol.Name}' is immutable.", name.Span, symbol.Span);
         return symbol;
     }
 
-    private HirSymbol Resolve(SyntaxToken name) => _names.TryGetValue(name.Text, out var symbol) ? symbol :
-        throw new ScriptError("ACT-NAME", $"Unknown name '{name.Text}'.", name.Span);
-
-    private static void RejectGlobalExpression(ExprSyntax expr, HashSet<string> globals)
+    private void EnsureAssigned(HirSymbol symbol, SourceSpan span)
     {
-        // Check for runtime dependencies before classifying a literal-only expression as deferred.
-        var pending = new Stack<ExprSyntax>();
-        pending.Push(expr);
-        while (pending.TryPop(out var part))
-        {
-            switch (part)
-            {
-                case NameSyntax name:
-                    if (!globals.Contains(name.Name.Text))
-                        throw new ScriptError("ACT-NAME", $"Unknown name '{name.Name.Text}'.", name.Span);
-                    throw new ScriptError("ACT-NONCONST-INIT", "A global initializer cannot read a mutable global.", name.Span);
-                case GroupSyntax group:
-                    pending.Push(group.Inner);
-                    break;
-                case BinarySyntax binary:
-                    pending.Push(binary.Right);
-                    pending.Push(binary.Left);
-                    break;
-            }
-        }
-        throw new ScriptError("ACT-UNSUPPORTED", "Only signed decimal literals can initialize globals in milestone 0.1.", expr.Span);
+        if (!_assigned.Contains(symbol.Id))
+            throw new ScriptError("ACT-UNASSIGNED", $"'{symbol.Name}' is read before assignment.", span, symbol.Span);
     }
 
-    private void Assign(HirSymbol target, ExprSyntax expr, bool annotated, SourceSpan span)
-    {
-        var pending = new Stack<(ExprSyntax Expr, bool Visited, bool Int16Context)>();
-        var values = new Stack<HirExpr>();
-        pending.Push((expr, false, annotated));
-        while (pending.TryPop(out var next))
-        {
-            switch (next.Expr)
-            {
-                case NameSyntax name:
-                    var symbol = Resolve(name.Name);
-                    if (!_assigned.Contains(symbol.Id))
-                        throw new ScriptError("ACT-UNASSIGNED", $"'{symbol.Name}' is read before assignment.", name.Span, symbol.Span);
-                    values.Push(new HirRead(symbol, name.Span));
-                    break;
-                case LiteralSyntax literal:
-                    values.Push(new HirLiteral(ReadLiteral(literal, next.Int16Context), literal.Span));
-                    break;
-                case GroupSyntax group:
-                    pending.Push((group.Inner, false, next.Int16Context));
-                    break;
-                case BinarySyntax binary when !next.Visited:
-                    pending.Push((binary, true, false));
-                    pending.Push((binary.Right, false, false));
-                    pending.Push((binary.Left, false, false));
-                    break;
-                case BinarySyntax binary:
-                    var right = values.Pop();
-                    var left = values.Pop();
-                    values.Push(new HirBinary(binary.Operator.Text[0], left, right, binary.Span, binary.Operator.Span));
-                    break;
-                default:
-                    throw new InvalidOperationException("Unknown expression in the syntax tree.");
-            }
-        }
-        _assignments.Add(new(target, values.Pop(), span));
-        _assigned.Add(target.Id);
-    }
+    private static ScriptError Duplicate(SyntaxToken name, SourceSpan previous) =>
+        new("ACT-SHADOW", $"'{name.Text}' is already declared.", name.Span, previous);
 
-    private static short ReadLiteral(LiteralSyntax literal, bool int16Context)
-    {
-        string text = literal.Negative ? "-" + literal.Digits.Text : literal.Digits.Text;
-        bool fits = long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value);
-        if (fits && value is >= short.MinValue and <= short.MaxValue) return (short)value;
-        if (int16Context)
-            throw new ScriptError("ACT-CONST-RANGE", "The literal is outside the int16 range -32768 through 32767.", literal.Span);
-        if (!fits)
-            throw new ScriptError("ACT-CONST-RANGE", "The literal exceeds the largest inferred signed integer type.", literal.Span);
-        string type = value is >= int.MinValue and <= int.MaxValue ? "int32" : "int64";
-        throw new ScriptError("ACT-UNSUPPORTED", $"The inferred {type} operand is unsupported in milestone 0.1.", literal.Span);
-    }
+    private static ScriptError Unknown(SyntaxToken name) =>
+        new("ACT-NAME", $"Unknown name '{name.Text}'.", name.Span);
 }

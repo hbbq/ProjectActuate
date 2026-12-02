@@ -47,19 +47,20 @@ internal sealed class Lexer(string source)
             }
             else if (NamePart(c))
             {
-                bool decimalOnly = char.IsAsciiDigit(c);
-                while (_offset < source.Length && NamePart(source[_offset]))
+                while (_offset < source.Length && NamePart(source[_offset])) _offset++;
+                // The word operator mod= is a single adjacent spelling; "model" remains a name.
+                if (_offset < source.Length && source[_offset] == '=' &&
+                    source.AsSpan(start.Start, _offset - start.Start).Equals("mod", StringComparison.OrdinalIgnoreCase))
                 {
-                    decimalOnly &= char.IsAsciiDigit(source[_offset++]);
+                    _offset++;
+                    Emit(TokenKind.Punctuation, start);
                 }
-                // A contiguous suffix can belong to a unit or a wider literal syntax.
-                var kind = !char.IsAsciiDigit(c) ? TokenKind.Name :
-                    decimalOnly ? TokenKind.Decimal : TokenKind.DeferredLiteral;
-                Emit(kind, start);
+                else Emit(char.IsAsciiDigit(c) ? NumberKind(start) : TokenKind.Name, start);
             }
             else if ("{}:=;()+-*/%.[],<>!&|^~?\"".Contains(c))
             {
                 _offset++;
+                if (c is '<' or '>' && _offset < source.Length && source[_offset] == c) _offset++;
                 if (_offset < source.Length && source[_offset] == '=' && "+-*/%=<>!&|^".Contains(c)) _offset++;
                 Emit(TokenKind.Punctuation, start);
             }
@@ -70,6 +71,40 @@ internal sealed class Lexer(string source)
         }
         Emit(TokenKind.End, Mark());
         return _tokens.ToArray();
+    }
+
+    private TokenKind NumberKind(SourceSpan start)
+    {
+        var spelling = source.AsSpan(start.Start, _offset - start.Start);
+        int radix = spelling.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? 16
+            : spelling.StartsWith("0b", StringComparison.OrdinalIgnoreCase) ? 2 : 10;
+        int first = radix == 10 ? 0 : 2;
+        bool previousDigit = false;
+        for (int i = first; i < spelling.Length; i++)
+        {
+            char c = spelling[i];
+            if (c == '_' && previousDigit)
+            {
+                previousDigit = false;
+                continue;
+            }
+            if (radix == 10 && char.IsAsciiLetter(c))
+                return TokenKind.DeferredLiteral; // attached type/unit suffix
+            bool digit = radix switch
+            {
+                16 => char.IsAsciiHexDigit(c),
+                2 => c is '0' or '1',
+                _ => char.IsAsciiDigit(c)
+            };
+            if (!digit) throw InvalidNumeral();
+            previousDigit = true;
+        }
+        if (!previousDigit) throw InvalidNumeral();
+        return radix == 10 ? TokenKind.Decimal : TokenKind.BasedInteger;
+
+        ScriptError InvalidNumeral() => new("ACT-LEX",
+            $"Expected base-{radix} digits with underscores only between digits.",
+            start with { Length = _offset - start.Start });
     }
 
     private void Newline()

@@ -1,0 +1,245 @@
+{
+  "status": "Slices A through C owner-accepted. Slice D verified and awaiting owner acceptance.",
+  "sliceAEvidence": "../PHASE-0.7.2A-REPORT.md",
+  "sliceBEvidence": "../PHASE-0.7.2B-REPORT.md",
+  "sliceCEvidence": "../PHASE-0.7.2C-REPORT.md",
+  "sliceDEvidence": "../PHASE-0.7.2D-REPORT.md",
+  "format": "Each source is an isolated UTF-8 file. Values are decimal strings or true/false strings. Bytes are hexadecimal in increasing AVM RAM address order. Diagnostic at fields identify source fragments, not frozen messages or codes. Fault expectations identify the source operator at the mapped fault PC.",
+  "targets": {
+    "A/B": "Existing processor.json, 256 installed RAM bytes, 2 reserved at top, zero stack.",
+    "C/D": "Processor-only 4096-byte target approved in Slice C, 2 reserved at top, zero stack. Capacity must be measured and reported. Repeat fit boundary checks on the 256-byte target."
+  },
+  "artifactProtocol": "../PHASE-0.7.2-PROPOSAL.md",
+  "cases": [
+    {
+      "id": "N72-01", "slice": "A", "name": "RC-004 · contextual literal exceeds byte",
+      "source": "var x: uint8 = 256\nmain {}",
+      "expect": {"status":"diagnostic","at":"256","reason":"initializer outside uint8 range","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-02", "slice": "A", "name": "Unsigned byte arithmetic computes a word",
+      "source": "var a: uint8 = 250\nvar b: uint8 = 10\nvar r: uint16 = 0\nmain { r = a + b }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"uint16","value":"260","bytes":"04 01"}]}
+    },
+    {
+      "id": "N72-03", "slice": "A", "name": "Compound write-back wraps in the target byte",
+      "source": "var x: uint8 = 255\nvar y: uint8 = 0\nmain { x += 1; y--; x++ }",
+      "expect": {"status":"HALT","live":[{"symbol":"x","type":"uint8","value":"1","bytes":"01"},{"symbol":"y","type":"uint8","value":"255","bytes":"FF"}]}
+    },
+    {
+      "id": "N72-04", "slice": "A", "name": "Plain assignment requires a safe conversion",
+      "source": "var x: uint8 = 255\nmain { x = x + 1 }",
+      "expect": {"status":"diagnostic","at":"x + 1","reason":"uint16 runtime result cannot be implicitly stored in uint8","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-05", "slice": "A", "name": "Compound RHS with an unsafe dynamic range",
+      "source": "var x: uint8 = 5\nvar y: int16 = 1\nmain { x += y }",
+      "expect": {"status":"diagnostic","at":"y","reason":"int16 runtime operand cannot implicitly convert to uint8 for write-back arithmetic","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-06", "slice": "A", "name": "Explicit casts keep low bits and reinterpret signedness",
+      "source": "var u: uint8 = 0\nvar s: int8 = 0\nmain { u = uint8(-1); s = int8(255) }",
+      "expect": {"status":"HALT","live":[{"symbol":"u","type":"uint8","value":"255","bytes":"FF"},{"symbol":"s","type":"int8","value":"-1","bytes":"FF"}]}
+    },
+    {
+      "id": "N72-07", "slice": "A", "name": "Required constant initializer, immutable local runtime initializer",
+      "source": "const k: int16 = 1 + 2\nvar r: int16 = k\nmain { let t: int16 = 32767 + 1; r = t }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"int16","value":"-32768","bytes":"00 80"}],"initial":[{"symbol":"r","type":"int16","value":"3","bytes":"03 00"}],"noRamSlot":["k"]}
+    },
+    {
+      "id": "N72-08", "slice": "A", "name": "Required constant detects intermediate overflow",
+      "source": "const k: int16 = (32767 + 1) - 1\nmain {}",
+      "expect": {"status":"diagnostic","at":"32767 + 1","reason":"required int16 intermediate is 32768","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-09", "slice": "A", "name": "Immutable binding cannot be reassigned",
+      "source": "main { let a = 1; a = 2 }",
+      "expect": {"status":"diagnostic","at":"a = 2","reason":"let binding already initialized","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-10", "slice": "A", "name": "File-scope immutable storage does not supply a constant expression",
+      "source": "let a: int16 = 2\nvar b: int16 = a\nmain {}",
+      "expect": {"status":"diagnostic","at":"= a","reason":"required initializer reads let storage","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-11", "slice": "A", "name": "Double minus preserves historical subtraction of a signed literal",
+      "source": "var r: int16 = 0\nmain { r = 8--2 }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"int16","value":"10","bytes":"0A 00"}]}
+    },
+    {
+      "id": "N72-12", "slice": "A", "name": "RC-005 · mutable unsigned word wraps",
+      "source": "var r: uint16 = 65535\nmain { r += 1 }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"uint16","value":"0","bytes":"00 00"}]}
+    },
+    {
+      "id": "N72-13", "slice": "A", "name": "Read-modify-write needs a definitely assigned target",
+      "source": "main { var x: int16; x++ }",
+      "expect": {"status":"diagnostic","at":"x++","reason":"read before definite assignment","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-14", "slice": "A", "name": "Boolean and integer domains are distinct",
+      "source": "var b: bool = false\nmain { b = 1 }",
+      "expect": {"status":"diagnostic","at":"1","reason":"integer cannot implicitly convert to bool","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-15", "slice": "A", "name": "Safe signed widening preserves a negative byte",
+      "source": "var a: int8 = -128\nvar r: int16 = 0\nmain { r = a }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"int16","value":"-128","bytes":"80 FF"}]}
+    },
+    {
+      "id": "N72-16", "slice": "B", "name": "Signed quotient truncation and dividend-signed remainder",
+      "source": "var a: int16 = -7\nvar b: int16 = 3\nvar q: int16 = 0\nvar r: int16 = 0\nvar s: int16 = 0\nmain { q = a / b; r = a mod b; s = 7 mod -3 }",
+      "expect": {"status":"HALT","live":[{"symbol":"q","type":"int16","value":"-2","bytes":"FE FF"},{"symbol":"r","type":"int16","value":"-1","bytes":"FF FF"},{"symbol":"s","type":"int16","value":"1","bytes":"01 00"}]}
+    },
+    {
+      "id": "N72-17", "slice": "B", "name": "Signed division endpoint on the processor",
+      "source": "var x: int16 = -32768\nvar q: int16 = 0\nvar r: int16 = 5\nmain { q = x / -1; r = x mod -1 }",
+      "expect": {"status":"HALT","live":[{"symbol":"q","type":"int16","value":"-32768","bytes":"00 80"},{"symbol":"r","type":"int16","value":"0","bytes":"00 00"}]}
+    },
+    {
+      "id": "N72-18", "slice": "B", "name": "Required quotient at signed minimum",
+      "source": "const q: int16 = -32768 / -1\nmain {}",
+      "expect": {"status":"diagnostic","at":"/","reason":"required int16 quotient exceeds 32767","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-19", "slice": "B", "name": "Mutable zero divisor leaves destination intact",
+      "source": "var den: int16 = 0\nvar r: int16 = 17\nvar marker: int16 = 0\nmain { marker = 1; r = 7 / den }",
+      "expect": {"status":"DivisionByZero","at":"/","live":[{"symbol":"r","type":"int16","value":"17","bytes":"11 00"},{"symbol":"marker","type":"int16","value":"1","bytes":"01 00"}],"faultingInstructionRetired":false}
+    },
+    {
+      "id": "N72-20", "slice": "B", "name": "false and a faulting expression",
+      "source": "var gate: bool = false\nvar den: int16 = 0\nvar r: bool = true\nmain { r = gate and (7 / den == 1) }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"bool","value":"false","bytes":"00"}],"unvisitedOperator":"/"}
+    },
+    {
+      "id": "N72-21", "slice": "B", "name": "true and a faulting expression",
+      "source": "var gate: bool = true\nvar den: int16 = 0\nvar r: bool = false\nmain { r = gate and (7 / den == 1) }",
+      "expect": {"status":"DivisionByZero","at":"/","live":[{"symbol":"r","type":"bool","value":"false","bytes":"00"}],"faultingInstructionRetired":false}
+    },
+    {
+      "id": "N72-22", "slice": "B", "name": "true or a faulting expression",
+      "source": "var gate: bool = true\nvar den: int16 = 0\nvar r: bool = false\nmain { r = gate or (7 / den == 1) }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"bool","value":"true","bytes":"01"}],"unvisitedOperator":"/"}
+    },
+    {
+      "id": "N72-23", "slice": "B", "name": "false xor a faulting expression",
+      "source": "var gate: bool = false\nvar den: int16 = 0\nvar r: bool = true\nmain { r = gate xor (7 / den == 1) }",
+      "expect": {"status":"DivisionByZero","at":"/","live":[{"symbol":"r","type":"bool","value":"true","bytes":"01"}],"faultingInstructionRetired":false}
+    },
+    {
+      "id": "N72-24", "slice": "B", "name": "Required constant short circuit skips the arithmetic fault",
+      "source": "const k: bool = false and (1 / 0 == 0)\nvar r: bool = k\nmain {}",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"bool","value":"false","bytes":"00"}]}
+    },
+    {
+      "id": "N72-25", "slice": "B", "name": "Skipped arm must still type-check",
+      "source": "var r: bool = true\nmain { r = false and 1 }",
+      "expect": {"status":"diagnostic","at":"1","reason":"and requires two booleans","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-26", "slice": "B", "name": "Saturating count and arithmetic sign fill on bytes",
+      "source": "var a: uint8 = 1\nvar b: int8 = -2\nvar x: uint8 = 9\nvar y: int8 = 9\nmain { x = a << 8; y = b >> 8 }",
+      "expect": {"status":"HALT","live":[{"symbol":"x","type":"uint8","value":"0","bytes":"00"},{"symbol":"y","type":"int8","value":"-1","bytes":"FF"}]}
+    },
+    {
+      "id": "N72-27", "slice": "B", "name": "A dynamic signed count needs an explicit conversion",
+      "source": "var a: uint16 = 1\nvar n: int16 = 2\nmain { a = a << n }",
+      "expect": {"status":"diagnostic","at":"a << n","reason":"dynamic shift count must be unsigned","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-28", "slice": "B", "name": "Boolean precedence groups equality under not, then and before or",
+      "source": "var r: bool = false\nmain { r = not 1 == 2 or true and false }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"bool","value":"true","bytes":"01"}]}
+    },
+    {
+      "id": "N72-29", "slice": "B", "name": "Equal-type bitwise operators retain narrow width",
+      "source": "var a: uint8 = 15\nvar b: uint8 = 3\nvar r: uint8 = 0\nmain { r = ~a ^ b }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"uint8","value":"243","bytes":"F3"}]}
+    },
+    {
+      "id": "N72-30", "slice": "B", "name": "Ordinary literal-only zero division faults when executed",
+      "source": "var r: int16 = 17\nmain { r = 1 / 0 }",
+      "expect": {"status":"DivisionByZero","at":"/","live":[{"symbol":"r","type":"int16","value":"17","bytes":"11 00"}],"faultingInstructionRetired":false}
+    },
+    {
+      "id": "N72-31", "slice": "B", "name": "Reached zero remainder in a required constant",
+      "source": "const k: int16 = 2 mod 0\nmain {}",
+      "expect": {"status":"diagnostic","at":"mod","reason":"required constant remainder by zero","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-32", "slice": "C", "name": "Mixed signed and unsigned words join in int32",
+      "source": "var a: int16 = -1\nvar b: uint16 = 65535\nvar r: int32 = 0\nmain { r = a + b }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"int32","value":"65534","bytes":"FE FF 00 00"}]}
+    },
+    {
+      "id": "N72-33", "slice": "C", "name": "Mixed maximum widths have no lossless common type",
+      "source": "var a: int64 = 1\nvar b: uint64 = 1\nmain { var r = a + b }",
+      "expect": {"status":"diagnostic","at":"+","reason":"no supported integer type covers int64 and uint64","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-34", "slice": "C", "name": "Destination does not widen intermediate arithmetic",
+      "source": "var r: int32 = 0\nmain { r = 32767 + 1 }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"int32","value":"-32768","bytes":"00 80 FF FF"}]}
+    },
+    {
+      "id": "N72-35", "slice": "C", "name": "Signed and contextual unsigned literal endpoints",
+      "source": "var s: int64 = -9223372036854775808\nvar u: uint64 = 18446744073709551615\nmain {}",
+      "expect": {"status":"HALT","live":[{"symbol":"s","type":"int64","value":"-9223372036854775808","bytes":"00 00 00 00 00 00 00 80"},{"symbol":"u","type":"uint64","value":"18446744073709551615","bytes":"FF FF FF FF FF FF FF FF"}]}
+    },
+    {
+      "id": "N72-36", "slice": "C", "name": "Unsigned endpoint needs context",
+      "source": "main { var x = 18446744073709551615 }",
+      "expect": {"status":"diagnostic","at":"18446744073709551615","reason":"unconstrained literal exceeds signed inference ladder","currentBuild":"failed"}
+    },
+    {
+      "id": "N72-37", "slice": "C", "name": "Carry across the first three limbs",
+      "source": "var x: uint64 = 281474976710655\nmain { x += 1 }",
+      "expect": {"status":"HALT","live":[{"symbol":"x","type":"uint64","value":"281474976710656","bytes":"00 00 00 00 00 00 01 00"}]}
+    },
+    {
+      "id": "N72-38", "slice": "C", "name": "Borrow propagates through the low limbs",
+      "source": "var x: uint64 = 281474976710656\nmain { x -= 1 }",
+      "expect": {"status":"HALT","live":[{"symbol":"x","type":"uint64","value":"281474976710655","bytes":"FF FF FF FF FF FF 00 00"}]}
+    },
+    {
+      "id": "N72-39", "slice": "C", "name": "Signed wide ordering compares a lower differing limb unsigned",
+      "source": "var x: int32 = 32768\nvar y: int32 = 32767\nvar r: bool = false\nmain { r = x > y }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"bool","value":"true","bytes":"01"}]}
+    },
+    {
+      "id": "N72-40", "slice": "C", "name": "Wide shift handles whole limbs and all count limbs",
+      "source": "var x: uint32 = 1\nvar n: uint32 = 65536\nvar a: uint32 = 0\nvar b: uint32 = 1\nmain { a = x << 16; b = x << n }",
+      "expect": {"status":"HALT","live":[{"symbol":"a","type":"uint32","value":"65536","bytes":"00 00 01 00"},{"symbol":"b","type":"uint32","value":"0","bytes":"00 00 00 00"}]}
+    },
+    {
+      "id": "N72-41", "slice": "C", "name": "Byte neighbors around a multiword slot",
+      "source": "var tag: uint8 = 165\nvar wide: uint32 = 65535\nvar seen: bool = true\nmain { wide += 1 }",
+      "expect": {"status":"HALT","live":[{"symbol":"tag","type":"uint8","value":"165","bytes":"A5"},{"symbol":"wide","type":"uint32","value":"65536","bytes":"00 00 01 00"},{"symbol":"seen","type":"bool","value":"true","bytes":"01"}],"targetOffsets":{"tag":0,"wide":2,"seen":6}}
+    },
+    {
+      "id": "N72-42", "slice": "D", "name": "Word multiplication alone would lose the upper partial product",
+      "source": "var a: uint32 = 65535\nvar b: uint32 = 65535\nvar p: uint32 = 0\nmain { p = a * b }",
+      "expect": {"status":"HALT","live":[{"symbol":"p","type":"uint32","value":"4294836225","bytes":"01 00 FE FF"}]}
+    },
+    {
+      "id": "N72-43", "slice": "D", "name": "Full unsigned quotient and remainder",
+      "source": "var x: uint64 = 18446744073709551615\nvar q: uint64 = 0\nvar r: uint64 = 0\nmain { q = x / 2; r = x mod 2 }",
+      "expect": {"status":"HALT","live":[{"symbol":"q","type":"uint64","value":"9223372036854775807","bytes":"FF FF FF FF FF FF FF 7F"},{"symbol":"r","type":"uint64","value":"1","bytes":"01 00 00 00 00 00 00 00"}]}
+    },
+    {
+      "id": "N72-44", "slice": "D", "name": "Nonzero divisor whose low limb is zero",
+      "source": "var x: uint64 = 4294967296\nvar den: uint64 = 65536\nvar r: uint64 = 0\nmain { r = x / den }",
+      "expect": {"status":"HALT","live":[{"symbol":"r","type":"uint64","value":"65536","bytes":"00 00 01 00 00 00 00 00"}]}
+    },
+    {
+      "id": "N72-45", "slice": "D", "name": "Minimum signed wide quotient and remainder",
+      "source": "var x: int64 = -9223372036854775808\nvar q: int64 = 0\nvar r: int64 = 7\nmain { q = x / -1; r = x mod -1 }",
+      "expect": {"status":"HALT","live":[{"symbol":"q","type":"int64","value":"-9223372036854775808","bytes":"00 00 00 00 00 00 00 80"},{"symbol":"r","type":"int64","value":"0","bytes":"00 00 00 00 00 00 00 00"}]}
+    },
+    {
+      "id": "N72-46", "slice": "D", "name": "Wide zero test faults before committing any destination limb",
+      "source": "var den: uint64 = 0\nvar r: uint64 = 281474976710655\nmain { r = r mod den }",
+      "expect": {"status":"DivisionByZero","at":"mod","live":[{"symbol":"r","type":"uint64","value":"281474976710655","bytes":"FF FF FF FF FF FF 00 00"}],"faultingInstructionRetired":false}
+    }
+  ]
+}
